@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 // src/routes/publicEnquiryRoutes.cjs
 // ─────────────────────────────────────────────────────────────────────────────
 // AVANI LOAN SERVICES — PUBLIC ENQUIRY SYSTEMS (BUILDER & EDUCATION)
@@ -48,6 +49,7 @@ async function forwardPortalEnquiryToCanonicalCrm(payload) {
 
 // Rate limiting: max 10 enquiry submissions per hour per IP to prevent spam (relaxed in test mode)
 const enquiryLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 60 * 60 * 1000,
   max: process.env.NODE_ENV === 'test' ? 500 : 10,
   standardHeaders: true,

@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 const express = require('express');
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
@@ -7,6 +8,7 @@ const { registerWebhookEvent } = require('../models/WebhookInbox.cjs');
 
 // Dedicated rate limiter for inbound HubSpot webhooks (120 req/min per IP)
 const hubspotWebhookLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 60 * 1000,
   max: 120,
   message: { success: false, error: 'Rate limit exceeded for HubSpot webhook endpoint' },

@@ -77,13 +77,15 @@ router.post('/cross-project/event', requirePortalOrServiceAuth, async (req, res)
     ...payload,
     ...(req.serviceCaller && !payload.sourceProject ? { sourceProject: req.serviceCaller.serviceId } : {})
   }, correlationId || req.headers['x-correlation-id'] || null);
-  await db.appendAuditLog({
-    action: 'CROSS_PROJECT_EVENT_SYNC',
-    actor,
-    eventType,
-    correlationId: result.correlationId,
-    status: result.status
-  }).catch(() => {});
+  if (typeof db.appendAuditLog === 'function') {
+    await db.appendAuditLog({
+      action: 'CROSS_PROJECT_EVENT_SYNC',
+      actor,
+      eventType,
+      correlationId: result.correlationId,
+      status: result.status
+    }).catch(() => {});
+  }
   return res.status(result.status || 200).json(result);
 });
 

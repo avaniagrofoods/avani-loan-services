@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 // src/routes/calculatorAuth.cjs
 // ─────────────────────────────────────────────────────────────────
 // Server-Side Authentication & Session Controller for Financial Tools Suite
@@ -16,6 +17,7 @@ const SESSION_DURATION_HOURS = 8;
 
 // Rate limiting: 10 login attempts per 15 minutes per IP
 const loginLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: { success: false, message: 'Too many login attempts. Please try again after 15 minutes.' },

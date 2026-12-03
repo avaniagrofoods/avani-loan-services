@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 // src/routes/portalAuthRoutes.cjs
 // ─────────────────────────────────────────────────────────────────────────────
 // AVANI LOAN SERVICES — UNIFIED PORTAL AUTHENTICATION API ROUTES
@@ -22,6 +23,7 @@ const getRateMax = () => {
 
 // Rate limiting for login attempts: 5 requests per 15 minutes per IP in production
 const loginLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 15 * 60 * 1000,
   max: getRateMax,
   standardHeaders: true,
@@ -34,6 +36,7 @@ const loginLimiter = rateLimit({
 
 // Dedicated rate limiter for password changes: 5 requests per 15 minutes per IP in production
 const changePasswordLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 15 * 60 * 1000,
   max: getRateMax,
   standardHeaders: true,

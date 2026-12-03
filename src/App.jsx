@@ -33,6 +33,9 @@ import UnifiedAdminPortal from './pages/UnifiedAdminPortal';
 import AdminIntegrationsPage from './pages/AdminIntegrationsPage';
 import BuilderPartnershipPage from './pages/BuilderPartnershipPage';
 import InstitutionalFundingPage from './pages/InstitutionalFundingPage';
+import PortalLogin from './pages/PortalLogin';
+import PortalBuilders from './pages/PortalBuilders';
+import PortalInstitutional from './pages/PortalInstitutional';
 
 // ── Financial Calculator Suite (Isolated & Password-Protected Admin) ──
 import { CalculatorAuthProvider } from './calculators/auth/CalculatorAuthContext';
@@ -113,6 +116,9 @@ export default function App() {
               <Route path="/campaigns" element={<UnifiedAdminPortal initialTab="campaigns" />} />
               <Route path="/builder-partnership" element={<BuilderPartnershipPage />} />
               <Route path="/institutional-funding" element={<InstitutionalFundingPage />} />
+              <Route path="/portal/login" element={<PortalLogin />} />
+              <Route path="/portal/builders" element={<PortalBuilders />} />
+              <Route path="/portal/institutional" element={<PortalInstitutional />} />
               <Route path="/admin-eligibility" element={<PasswordGate pageTitle="Eligibility Admin Panel"><AdminEligibility /></PasswordGate>} />
               <Route path="/catalog" element={<Catalog />} />
               <Route path="/loan-products" element={<Catalog />} />

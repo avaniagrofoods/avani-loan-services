@@ -38,9 +38,20 @@ function cleanupOldFiles() {
 
 // Run cleanup every day at midnight (using simple interval for simplicity here, or use node-cron)
 // 86400000 ms = 24 hours
-setInterval(cleanupOldFiles, 86400000);
+let retentionTimer = null;
 
-// Run once on startup
-cleanupOldFiles();
+function startRetentionCron() {
+  if (!retentionTimer) {
+    retentionTimer = setInterval(cleanupOldFiles, 86400000);
+    cleanupOldFiles();
+  }
+}
 
-module.exports = { cleanupOldFiles };
+function stopRetentionCron() {
+  if (retentionTimer) {
+    clearInterval(retentionTimer);
+    retentionTimer = null;
+  }
+}
+
+module.exports = { cleanupOldFiles, startRetentionCron, stopRetentionCron };

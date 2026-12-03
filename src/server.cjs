@@ -112,6 +112,74 @@ app.use('/api/meta', metaWebhooks);
 const { router: calculatorAuthRouter } = require('./routes/calculatorAuth.cjs');
 app.use('/api/calculator-auth', calculatorAuthRouter);
 
+// ── CANONICAL PRIVATE PORTAL AUTHENTICATION & MODULES (Phase 10A.13B) ──
+// Mounts ESM handlers (api/portal/auth.js, builders.js, institutional.js)
+// backed by PortalAuthStore (scrypt + PortalSessionStore + 5-role RBAC).
+let _canonicalPortalHandlersPromise = null;
+function getCanonicalPortalHandlers() {
+  if (!_canonicalPortalHandlersPromise) {
+    _canonicalPortalHandlersPromise = Promise.all([
+      import('../api/portal/auth.js'),
+      import('../api/portal/builders.js'),
+      import('../api/portal/institutional.js')
+    ]).then(([authMod, buildersMod, instMod]) => ({
+      authHandler: authMod.default,
+      buildersHandler: buildersMod.default,
+      institutionalHandler: instMod.default
+    }));
+  }
+  return _canonicalPortalHandlersPromise;
+}
+
+app.all('/api/portal/auth', async (req, res, next) => {
+  try {
+    const { authHandler } = await getCanonicalPortalHandlers();
+    return await authHandler(req, res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.all('/api/portal/builders', async (req, res, next) => {
+  try {
+    const { buildersHandler } = await getCanonicalPortalHandlers();
+    return await buildersHandler(req, res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.all('/api/portal/institutional', async (req, res, next) => {
+  try {
+    const { institutionalHandler } = await getCanonicalPortalHandlers();
+    return await institutionalHandler(req, res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Test-only session expiry helper (strictly disabled outside E2E_TEST_MODE=true and in production)
+if (process.env.E2E_TEST_MODE === 'true' && process.env.NODE_ENV !== 'production') {
+  app.post('/api/portal/e2e-expire-session', async (req, res) => {
+    try {
+      const { defaultPortalAuth } = await import('./lib/portalAuth.js');
+      const cookieHeader = req.headers?.cookie || '';
+      const match = cookieHeader.match(/avani_portal_sid=([a-f0-9]+)/);
+      const sid = match ? match[1] : null;
+      if (!sid) return res.status(400).json({ ok: false, error: 'NO_SID' });
+      const session = await defaultPortalAuth._store.get(sid);
+      if (!session) return res.status(404).json({ ok: false, error: 'SESSION_NOT_FOUND' });
+      session.expiresAt = Date.now() - 1000;
+      session.lastActivityAt = Date.now() - 3600 * 1000;
+      session.createdAt = Date.now() - 9 * 3600 * 1000;
+      await defaultPortalAuth._store.set(sid, session, 60);
+      return res.status(200).json({ ok: true, expired: true });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+}
+
 // ── AVANI UNIFIED BUSINESS GROWTH & LEAD MANAGEMENT PORTAL ──
 const portalAuthRouter = require('./routes/portalAuthRoutes.cjs');
 app.use('/api/portal/auth', portalAuthRouter);
@@ -237,10 +305,42 @@ app.use((req, res) => {
 });
 
 if (!process.env.VERCEL) {
-  const PORT = process.env.PORT || 3000;
+  const PORT = process.env.PORT || 3001; // Default to port 3001 to prevent collision with CRM on port 3000
   const HOST = process.env.HOST || '127.0.0.1';
-  app.listen(PORT, HOST, () => console.log(`✅ Server running on http://${HOST}:${PORT}`));
-  require('./cron/retention.cjs');
+  if (require.main === module) {
+    const { startRetentionCron } = require('./cron/retention.cjs');
+    startRetentionCron();
+    app.listen(PORT, HOST, () => console.log(`✅ Server running on http://${HOST}:${PORT}`));
+  }
 }
 
+const { shutdownAllRateLimitStores } = require('./lib/rateLimitRegistry.cjs');
+const { stopRetentionCron } = require('./cron/retention.cjs');
+
+async function stopServer(httpServer) {
+  const errors = [];
+  stopRetentionCron();
+  if (httpServer && typeof httpServer.close === 'function') {
+    try {
+      if (typeof httpServer.closeAllConnections === 'function') {
+        httpServer.closeAllConnections();
+      }
+      await new Promise((resolve, reject) => {
+        httpServer.close((err) => (err ? reject(err) : resolve()));
+      });
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  try {
+    await shutdownAllRateLimitStores();
+  } catch (err) {
+    errors.push(err);
+  }
+  if (errors.length > 0) {
+    throw errors[0];
+  }
+}
+
+app.stopServer = stopServer;
 module.exports = app;

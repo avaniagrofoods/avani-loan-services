@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 // src/routes/eligibility.cjs
 require('dotenv').config();
 const express = require('express');
@@ -17,6 +18,7 @@ const { verifySessionToken } = require('./calculatorAuth.cjs');
 const rateLimit = require('express-rate-limit');
 
 const calculateLimiter = rateLimit({
+  store: createManagedStore(),
   windowMs: 60 * 1000,
   max: 30,
   message: { error: 'Rate limit exceeded – try again later' },

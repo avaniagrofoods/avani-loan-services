@@ -1,3 +1,4 @@
+const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 // src/services/serviceAuthGuard.cjs
 // ─────────────────────────────────────────────────────────────────────────────
 // AVANI ECOSYSTEM — Service-to-Service (S2S) Security & Auth Guard
