@@ -207,6 +207,7 @@ app.use('/api/portal/public', publicEnquiryRouter);
 
 const portalIntegrationsRouter = require('./routes/portalIntegrationsRoutes.cjs');
 app.use('/api/portal/integrations', portalIntegrationsRouter);
+app.use('/api/cms', require('./routes/cmsRoutes.cjs'));
 
 // Health check endpoints for container and API gateways
 app.get('/health', (req, res) => {

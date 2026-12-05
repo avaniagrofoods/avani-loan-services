@@ -32,7 +32,7 @@
   ],
   "rewrites": [
     { "source": "/r", "destination": "/api/track-click.js" },
-    { "source": "/api/(.*)", "destination": "https://api.avanifinserv.com/api/$1" },
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
