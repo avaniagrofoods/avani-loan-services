@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import axios from 'axios';
 import { isLeadCaptureHoldActive, HOLD_CONTACT_INFO } from '../src/config/leadCaptureHold.js';
+import { defaultGoogleSheetsLeadStore } from '../src/lib/googleSheetsLeadStore.js';
 import { checkRateLimit } from '../src/lib/rateLimiter.js';
 import {
   isValidIdempotencyKey,
@@ -402,40 +402,8 @@ export default async function handler(req, res) {
       });
     }
 
-    const crmPayload = {
-      leadId,
-      name,
-      phone: phoneData.formatted,
-      email,
-      city,
-      state,
-      loanType: canonicalLoanCategory,
-      requestedAmount: raw.amount || raw.requestedAmount || '',
-      monthlyIncome: raw.monthlyIncome || '',
-      employmentType: raw.employmentType || raw.customerProfile || 'Salaried',
-      preferredLanguage: raw.preferredLanguage || 'English',
-      leadSource: raw.source || raw.utm_source || 'WEBSITE',
-      campaign: raw.campaign || raw.utm_campaign || 'DIRECT',
-      campaignId: raw.campaignId || raw.c || '',
-      utmSource: raw.utm_source || raw.utmSource || 'website',
-      utmMedium: raw.utm_medium || raw.utmMedium || 'web_form',
-      utmCampaign: raw.utm_campaign || raw.utmCampaign || '',
-      utmContent: raw.utm_content || raw.utmContent || '',
-      utmTerm: raw.utm_term || raw.utmTerm || '',
-      consentStatus: 'GRANTED',
-      consentPurpose: 'LOAN_ELIGIBILITY_PROCESSING',
-      consentTimestamp: new Date().toISOString(),
-      clientSubmissionId: idempotencyKey,
-      idempotencyKey,
-      enquiryKey: idempotencyKey,
-      correlationId,
-      synthetic: Boolean(canaryPermitted || raw.synthetic),
-      isSyntheticCanary: Boolean(canaryPermitted || raw.isSyntheticCanary)
-    };
-
-    const syncResults = { crm: false, googleWebApp: false, pabbly: false, pickyAssist: false };
-
-    // ── LIFECYCLE STATE 4: HANDOFF_PENDING ──
+    // ── LIFECYCLE STATE 4: HANDOFF_PENDING (GOOGLE SHEETS ONLY — PHASE 3B) ──
+    // Strictly NO MongoDB, NO local JSON, NO HubSpot/Zapier/Pabbly/PickyAssist/CRM forwarding.
     emitStructuredLog({
       correlationId,
       state: LEAD_LIFECYCLE_STATES.HANDOFF_PENDING,
@@ -443,86 +411,51 @@ export default async function handler(req, res) {
       severity: EVENT_SEVERITY.INFO,
       clientSubmissionId: idempotencyKey,
       leadId,
-      message: 'Dispatching lead handoff to CRM Gateway'
+      message: 'Dispatching validated lead strictly to Google Sheets'
     });
 
-    const stagingEndpoint = (process.env.STAGING_CRM_ENDPOINT || '').trim();
-    const defaultCrmBase = process.env.AVANI_CRM_URL || process.env.NEXT_PUBLIC_CRM_URL || 'https://avani-ai-crm.vercel.app';
-    const crmTargetUrl = canaryPermitted
-      ? (stagingEndpoint.includes('/exec') || stagingEndpoint.endsWith('/enquiry') ? stagingEndpoint : `${stagingEndpoint.replace(/\/+$/, '')}/api/public/enquiry`)
-      : `${defaultCrmBase.replace(/\/+$/, '')}/api/public/enquiry`;
-    let resolvedLeadId = leadId;
-    let verifiedRowNumber = null;
-    let uncertainOutcome = false;
+    const gsResult = await defaultGoogleSheetsLeadStore.appendLead({
+      leadId,
+      name,
+      phone: phoneData.raw10,
+      email,
+      city,
+      state,
+      loanType: canonicalLoanCategory,
+      requestedAmount: raw.amount || raw.requestedAmount || '',
+      monthlyIncome: raw.monthlyIncome || '',
+      employmentType: raw.employmentType || raw.customerProfile || 'Salaried',
+      source: raw.source || raw.utm_source || 'WEBSITE',
+      campaign: raw.campaign || raw.utm_campaign || 'DIRECT',
+      utmSource: raw.utm_source || raw.utmSource || 'website',
+      utmMedium: raw.utm_medium || raw.utmMedium || 'web_form',
+      utmCampaign: raw.utm_campaign || raw.utmCampaign || '',
+      utmContent: raw.utm_content || raw.utmContent || '',
+      utmTerm: raw.utm_term || raw.utmTerm || '',
+      consent: true,
+      consentStatus: 'GRANTED',
+      consentTimestamp: new Date().toISOString(),
+      idempotencyKey
+    }, {
+      category: canonicalLoanCategory,
+      rejectFormulaInjection: true
+    });
 
-    try {
-      const crmHeaders = {
-        'Content-Type': 'application/json',
-        'X-Correlation-Id': correlationId,
-        'X-Idempotency-Key': idempotencyKey,
-        ...(canaryPermitted ? { 'X-Synthetic-Canary': 'true' } : {})
-      };
-      const crmRes = await axios.post(crmTargetUrl, {
-        ...crmPayload,
-        privacyPolicyVersion: raw.privacyPolicyVersion || 'DPDP-2026-v1',
-        consent: true
-      }, { headers: crmHeaders, timeout: 8000 });
-
-      const isStatusOk = crmRes.status === 200 || crmRes.status === 201;
-      const isBodySuccess = crmRes.data?.success === true || crmRes.data?.ok === true;
-      const rowIdx = parseVerifiedRowNumber(crmRes.data?.rowNumber ?? crmRes.data?.row ?? crmRes.data?.data?.rowNumber);
-      const confirmedLead = crmRes.data?.leadId || crmRes.data?.data?.leadId;
-
-      // Require verified positive row index for PERSISTENCE_CONFIRMED
-      if (isStatusOk && isBodySuccess && rowIdx !== null) {
-        syncResults.crm = true;
-        if (confirmedLead) resolvedLeadId = confirmedLead;
-        verifiedRowNumber = rowIdx;
-      } else if (isStatusOk && isBodySuccess) {
-        uncertainOutcome = true; // HTTP 200 without verified row index is NOT proof of physical storage
-      }
-    } catch (crmErr) {
-      if (crmErr && (crmErr.code === 'ECONNABORTED' || crmErr.code === 'ETIMEDOUT')) uncertainOutcome = true;
-      console.warn('[LeadIntake] AVANI AI CRM sync warning:', crmErr.message);
-    }
-
-    const PICKY_ASSIST_URL = canaryPermitted ? '' : (process.env.PICKY_ASSIST_URL || '');
-    const GOOGLE_SHEET_APP_SCRIPT_URL = canaryPermitted ? '' : (process.env.GOOGLE_SHEET_APP_SCRIPT_URL || process.env.GOOGLE_WEB_APP_URL || '');
-    const PABBLY_CONNECT_URL = canaryPermitted ? '' : (process.env.PABBLY_CONNECT_URL || process.env.ZAPIER_WEBHOOK_URL || '');
-
-    if (PICKY_ASSIST_URL) {
-      try { await axios.post(PICKY_ASSIST_URL, crmPayload, { timeout: 5000 }); syncResults.pickyAssist = true; } catch {}
-    }
-    if (GOOGLE_SHEET_APP_SCRIPT_URL) {
-      try {
-        const gsRes = await axios.post(GOOGLE_SHEET_APP_SCRIPT_URL, crmPayload, { timeout: 5000 });
-        const gsRow = parseVerifiedRowNumber(gsRes.data?.rowNumber ?? gsRes.data?.row);
-        if (gsRes.status === 200 && (gsRes.data?.success || gsRes.data?.status === 'SUCCESS') && gsRow !== null) {
-          syncResults.googleWebApp = true;
-          verifiedRowNumber = gsRow;
-        }
-      } catch {}
-    }
-    if (PABBLY_CONNECT_URL) {
-      try { await axios.post(PABBLY_CONNECT_URL, crmPayload, { timeout: 5000 }); syncResults.pabbly = true; } catch {}
-    }
-
-    const canonicalPersisted = Boolean((syncResults.crm || syncResults.googleWebApp) && verifiedRowNumber !== null);
+    const resolvedLeadId = gsResult.leadId || leadId;
+    const verifiedRowNumber = gsResult.rowNumber || null;
+    const syncResults = {
+      googleSheets: Boolean(gsResult.ok && gsResult.persisted && verifiedRowNumber !== null),
+      crm: false,
+      googleWebApp: false,
+      pabbly: false,
+      pickyAssist: false
+    };
+    const canonicalPersisted = syncResults.googleSheets;
 
     if (!canonicalPersisted) {
+      const isTimeout = gsResult.error === 'GOOGLE_SHEETS_TIMEOUT';
       try {
-        const failRes = await failSubmission({ scopedKey, token: claim.token, uncertain: uncertainOutcome });
-        if (failRes === 'STALE_OWNER') {
-          emitStructuredLog({
-            correlationId,
-            state: LEAD_LIFECYCLE_STATES.PERSISTENCE_FAILED,
-            category: EVENT_CATEGORIES.GATEWAY_HANDOFF,
-            severity: EVENT_SEVERITY.WARN,
-            clientSubmissionId: idempotencyKey,
-            leadId: resolvedLeadId,
-            message: 'Stale worker FAIL rejected by claim fencing; newer worker claim preserved'
-          });
-        }
+        await failSubmission({ scopedKey, token: claim.token, uncertain: isTimeout });
       } catch {}
 
       emitStructuredLog({
@@ -533,59 +466,27 @@ export default async function handler(req, res) {
         clientSubmissionId: idempotencyKey,
         leadId: resolvedLeadId,
         durationMs: Date.now() - startTime,
-        message: uncertainOutcome
-          ? 'Canonical CRM persistence uncertain: gateway timed out or omitted verified row index'
-          : 'Canonical CRM persistence failed: downstream gateway unreachable or unacknowledged'
+        message: `Google Sheets persistence failed: ${gsResult.error || 'UNCONFIRMED'}`
       });
 
-      emitStructuredLog({
-        correlationId,
-        state: LEAD_LIFECYCLE_STATES.RETRY_PENDING,
-        category: EVENT_CATEGORIES.GATEWAY_HANDOFF,
-        severity: EVENT_SEVERITY.WARN,
-        clientSubmissionId: idempotencyKey,
-        leadId: resolvedLeadId,
-        message: 'Enquiry eligible for bounded client transport retry under existing idempotency key'
-      });
-
-      dispatchOperationalAlert({
-        correlationId,
-        state: LEAD_LIFECYCLE_STATES.PERSISTENCE_FAILED,
-        category: EVENT_CATEGORIES.GATEWAY_HANDOFF,
-        severity: EVENT_SEVERITY.CRITICAL,
-        message: `Canonical CRM persistence failed for enquiry ${resolvedLeadId}`
-      }).catch(() => {});
-
-      return res.status(503).json({
+      return res.status(gsResult.status || 503).json({
         success: false,
         persisted: false,
-        uncertain: uncertainOutcome,
+        uncertain: isTimeout,
         leadId: resolvedLeadId,
         correlationId,
         status: LEAD_LIFECYCLE_STATES.PERSISTENCE_FAILED,
         nextState: LEAD_LIFECYCLE_STATES.RETRY_PENDING,
         syncResults,
-        error: uncertainOutcome ? 'PERSISTENCE_UNCONFIRMED' : 'CANONICAL_HANDOVER_FAILED',
-        message: 'We could not confirm registration of your enquiry with our CRM right now. Please try again in a moment or contact us directly on WhatsApp at +91 91756 35165.'
+        error: gsResult.error || 'GOOGLE_SHEETS_UNAVAILABLE',
+        message: gsResult.message || 'We could not confirm registration of your enquiry in Google Sheets right now. Please try again later or contact us directly on WhatsApp at +91 91756 35165.'
       });
     }
 
     try {
-      const compRes = await completeSubmission({ scopedKey, token: claim.token, leadId: resolvedLeadId, rowNumber: verifiedRowNumber });
-      if (compRes === 'STALE_OWNER') {
-        emitStructuredLog({
-          correlationId,
-          state: LEAD_LIFECYCLE_STATES.PERSISTENCE_CONFIRMED,
-          category: EVENT_CATEGORIES.GATEWAY_HANDOFF,
-          severity: EVENT_SEVERITY.WARN,
-          clientSubmissionId: idempotencyKey,
-          leadId: resolvedLeadId,
-          message: 'Claim lease expired before COMPLETE; newer worker owns claim (state not overwritten)'
-        });
-      }
+      await completeSubmission({ scopedKey, token: claim.token, leadId: resolvedLeadId, rowNumber: verifiedRowNumber });
     } catch {}
 
-    // ── LIFECYCLE STATE 5: PERSISTENCE_CONFIRMED ──
     emitStructuredLog({
       correlationId,
       state: LEAD_LIFECYCLE_STATES.PERSISTENCE_CONFIRMED,
@@ -594,13 +495,15 @@ export default async function handler(req, res) {
       clientSubmissionId: idempotencyKey,
       leadId: resolvedLeadId,
       durationMs: Date.now() - startTime,
-      message: 'Enquiry successfully registered and physically confirmed in canonical CRM repository',
+      message: 'Enquiry successfully registered and physically confirmed in Google Sheets',
       metadata: { rowNumber: verifiedRowNumber }
     });
 
-    return res.status(200).json({
+    return res.status(gsResult.duplicate ? 200 : 201).json({
       success: true,
       persisted: true,
+      duplicate: Boolean(gsResult.duplicate),
+      destination: 'GOOGLE_SHEETS',
       leadId: resolvedLeadId,
       correlationId,
       status: LEAD_LIFECYCLE_STATES.PERSISTENCE_CONFIRMED,
@@ -609,7 +512,7 @@ export default async function handler(req, res) {
       verifiedRowNumber,
       syncResults,
       acknowledged: true,
-      message: 'Thank you for contacting AVANI LOAN SERVICES. Your enquiry has been received and routed to our Senior Loan Advisor.'
+      message: 'Thank you for contacting AVANI LOAN SERVICES. Your enquiry has been recorded.'
     });
   } catch (error) {
     emitStructuredLog({
