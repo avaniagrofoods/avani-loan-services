@@ -139,3 +139,25 @@
   font-weight: 500;
   color: #333;
 }
+
+/* Mobile bottom-navbar clearance so FABs never overlap bottom nav */
+@media (max-width: 768px) {
+  .whatsapp-fab {
+    bottom: 84px;
+    right: 14px;
+  }
+
+  .ai-fab {
+    bottom: 152px;
+    right: 14px;
+  }
+
+  .fab-btn {
+    width: 52px;
+    height: 52px;
+  }
+
+  .fab-form-popup {
+    width: min(300px, calc(100vw - 28px));
+  }
+}

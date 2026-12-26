@@ -103,6 +103,13 @@ export default function Navbar() {
                       </Link>
                     ))}
                     <div className="dropdown-divider" />
+                    <Link to="/msme-working-capital" className="dropdown-item">
+                      MSME &amp; Working Capital
+                    </Link>
+                    <Link to="/balance-transfer" className="dropdown-item">
+                      Balance Transfer
+                    </Link>
+                    <div className="dropdown-divider" />
                     <Link to="/loans" className="dropdown-item all-link">
                       Property &amp; Loan Guides →
                     </Link>

@@ -10,6 +10,7 @@ const router = express.Router();
 const { requirePortalAuth, requirePortalCsrf, requireRole } = require('../middleware/portalAuthMiddleware.cjs');
 const db = require('../models/portalDatabase.cjs');
 const registry = require('../services/ecosystemIntegrationRegistry.cjs');
+const { getEcosystemStatus, runEcosystemDryRun } = require('../services/authorizedIntegrationAdapters.cjs');
 const { verifyServiceTokenAndRequest } = require('../services/serviceAuthGuard.cjs');
 
 // Allows either authenticated Portal User OR signed S2S caller (svc-ai-crm, svc-loan-agents, svc-ai-calling)
@@ -179,6 +180,27 @@ router.post('/dlq/:dlqId/replay', requirePortalAuth, requirePortalCsrf, requireR
   } catch (err) {
     return res.status(404).json({ success: false, message: err.message });
   }
+});
+
+// GET /api/portal/integrations/ecosystem-status
+router.get('/ecosystem-status', requirePortalOrServiceAuth, (req, res) => {
+  return res.json({ success: true, ...getEcosystemStatus() });
+});
+
+// POST /api/portal/integrations/ecosystem-dry-run
+router.post('/ecosystem-dry-run', requirePortalAuth, requirePortalCsrf, requireRole('Super Administrator', 'Administrator'), async (req, res) => {
+  const { adapterId, input } = req.body || {};
+  const result = runEcosystemDryRun(adapterId, input || {});
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ success: false, error: result.error, message: result.message });
+  }
+  await db.appendAuditLog({
+    action: 'ECOSYSTEM_ADAPTER_DRY_RUN',
+    actor: req.portalUser.username,
+    adapterId,
+    status: result.status
+  }).catch(() => {});
+  return res.json({ success: true, ...result });
 });
 
 module.exports = router;

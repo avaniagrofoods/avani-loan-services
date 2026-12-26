@@ -6,39 +6,35 @@ export default function FloatingAIAssistant() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [callStatus, setCallStatus] = useState('');
-  const [formData, setFormData] = useState({ name: '', phone: '', language: 'marathi' });
+  const [formData, setFormData] = useState({ name: '', phone: '', language: 'marathi', consent: false });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.consent) {
+      setCallStatus('Please accept the privacy consent to request a callback.');
+      return;
+    }
     setLoading(true);
-    setCallStatus('Initiating call...');
+    setCallStatus('Submitting callback request...');
 
     try {
-      // 1. Send request to CRM and Backend to trigger OmniDM call
-      await axios.post('/api/crm/sync', {
+      const res = await axios.post('/api/save-lead', {
         name: formData.name,
         phone: formData.phone,
+        loanType: 'AI Voice Callback',
         source: 'OmniDM_Floating_Button',
         campaign: 'AI Voice Assistant Request',
         language: formData.language,
-        timestamp: new Date().toISOString()
+        consent: true
       });
 
-      // Simulate API call to OmniDM to initiate the call
-      setTimeout(() => {
-        setCallStatus(`Success! Our ${formData.language === 'marathi' ? 'Marathi' : 'Hindi'} AI Agent is calling you now.`);
-        setLoading(false);
-        
-        // Hide form after 5 seconds
-        setTimeout(() => {
-          setShowForm(false);
-          setCallStatus('');
-        }, 5000);
-      }, 1500);
-
+      if (res.data?.success) {
+        setCallStatus('Request recorded. Our advisor will reach out shortly.');
+      }
     } catch (err) {
-      console.error('Call Request Failed:', err);
-      setCallStatus('Failed to connect. Please try again or use WhatsApp.');
+      const serverMsg = err.response?.data?.message;
+      setCallStatus(serverMsg || 'Callback requests are temporarily paused. Please call +91 91756 35165.');
+    } finally {
       setLoading(false);
     }
   };
@@ -47,9 +43,9 @@ export default function FloatingAIAssistant() {
     <div className="fab-wrapper ai-fab">
       {showForm && (
         <div className="fab-form-popup slide-in-bottom">
-          <button className="close-btn" onClick={() => setShowForm(false)}>×</button>
-          <h4>AI Voice Assistant 🎙️</h4>
-          <p>Request an instant AI callback</p>
+          <button className="close-btn" type="button" onClick={() => setShowForm(false)} aria-label="Close">×</button>
+          <h4>AI Voice Assistant</h4>
+          <p>Request an advisor callback</p>
           <form onSubmit={handleSubmit}>
             <input 
               type="text" 
@@ -73,8 +69,18 @@ export default function FloatingAIAssistant() {
               <option value="marathi">Marathi Agent</option>
               <option value="hindi">Hindi Agent</option>
             </select>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '12px', color: '#334155', marginBottom: '10px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={formData.consent}
+                onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
+                required
+                style={{ width: 'auto', marginTop: '2px' }}
+              />
+              <span>I consent to Avani Loan Services contacting me regarding my loan enquiry.</span>
+            </label>
             <button type="submit" disabled={loading} className="ai-submit-btn">
-              {loading ? 'Connecting...' : 'Call Me Now'}
+              {loading ? 'Submitting...' : 'Request Callback'}
             </button>
           </form>
           {callStatus && (

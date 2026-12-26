@@ -2,7 +2,8 @@ const { createManagedStore } = require('../lib/rateLimitRegistry.cjs');
 const express = require('express');
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
-const { syncToCrm } = require('../services/crmService.cjs');
+const { isLeadCaptureHoldActive, HOLD_CONTACT_INFO } = require('../config/leadCaptureHold.cjs');
+const { defaultGoogleSheetsLeadStore } = require('../lib/googleSheetsLeadStore.cjs');
 const { verifyHubSpotWebhookRequest } = require('../utils/hubspotSignature.cjs');
 const { registerWebhookEvent } = require('../models/WebhookInbox.cjs');
 
@@ -23,11 +24,37 @@ const hubspotWebhookLimiter = rateLimit({
  */
 router.post('/sync', async (req, res) => {
   try {
-    await syncToCrm(req.body);
-    res.json({ success: true, message: 'Synced to CRM' });
+    if (isLeadCaptureHoldActive()) {
+      return res.status(503).json({
+        success: false,
+        status: 'LEAD_CAPTURE_HOLD',
+        code: 'LEAD_CAPTURE_HOLD',
+        message: 'Public lead capture is temporarily paused while we complete verification.',
+        contact: HOLD_CONTACT_INFO
+      });
+    }
+    const result = await defaultGoogleSheetsLeadStore.appendLead(req.body || {}, {
+      category: req.body?.source || 'crm_sync',
+      rejectFormulaInjection: true
+    });
+    if (!result.ok) {
+      return res.status(result.status || 503).json({
+        success: false,
+        error: result.error || 'LEAD_STORE_UNAVAILABLE',
+        message: result.message || 'Lead capture service is temporarily unavailable.'
+      });
+    }
+    return res.json({
+      success: true,
+      destination: 'google_sheets',
+      leadId: result.leadId,
+      duplicate: Boolean(result.duplicate),
+      message: 'Enquiry recorded safely.'
+    });
+
   } catch (error) {
     console.error('[CRM Route] Error:', error.message);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(503).json({ success: false, error: 'LEAD_STORE_UNAVAILABLE', message: 'Lead capture service is temporarily unavailable.' });
   }
 });
 

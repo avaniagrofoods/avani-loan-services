@@ -1,9 +1,9 @@
 // src/pages/UnifiedAdminPortal.jsx
-// ─────────────────────────────────────────────────────────────────────────────
-// AVANI LOAN SERVICES — UNIFIED BUSINESS GROWTH & LEAD MANAGEMENT PORTAL
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// AVANI LOAN SERVICES â€” UNIFIED BUSINESS GROWTH & LEAD MANAGEMENT PORTAL
 // Modules: A (Builder Partnerships) & B (Education Institutional Funding)
 // 12 Unified Navigation Sections | Strict Data Separation | Real DB Metrics
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 import { useState, useEffect } from 'react';
 import {
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import './UnifiedAdminPortal.css';
 
-// ── Robust Portal API Client with Bearer Token, Cookie & Direct Fallback ──
+// â”€â”€ Robust Portal API Client with Bearer Token, Cookie & Direct Fallback â”€â”€
 const portalFetch = async (endpoint, options = {}) => {
   const token = typeof window !== 'undefined' ? localStorage.getItem('avani_portal_token') : null;
   const headers = {
@@ -127,6 +127,8 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   // Leads Management State
   const [leads, setLeads] = useState([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [leadsError, setLeadsError] = useState('');
   const [leadFilterLoanType, setLeadFilterLoanType] = useState('all');
   const [leadFilterStatus, setLeadFilterStatus] = useState('all');
   const [leadSearch, setLeadSearch] = useState('');
@@ -389,12 +391,21 @@ export default function UnifiedAdminPortal({ initialTab }) {
   };
 
   const fetchLeads = async () => {
+    setLeadsLoading(true);
+    setLeadsError('');
     try {
       const res = await portalFetch('/api/portal/leads');
-      const data = await res.json();
-      if (res.ok && data.success) setLeads(data.data);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setLeads(Array.isArray(data.data) ? data.data : []);
+      } else {
+        setLeadsError(data.message || `Failed to load leads (HTTP ${res.status}).`);
+      }
     } catch (e) {
       console.error('Failed to fetch leads', e);
+      setLeadsError('Unable to reach leads API. Please retry.');
+    } finally {
+      setLeadsLoading(false);
     }
   };
 
@@ -1033,7 +1044,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                 className="portal-link-btn"
                 onClick={() => setShowForgotHelp(!showForgotHelp)}
               >
-                {showForgotHelp ? 'Hide Reset Guidance ▲' : 'Forgot Password / Reset Instructions ▼'}
+                {showForgotHelp ? 'Hide Reset Guidance â–²' : 'Forgot Password / Reset Instructions â–¼'}
               </button>
               {showForgotHelp && (
                 <div className="portal-reset-instructions animate-fade-in">
@@ -1046,7 +1057,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
             <div className="portal-security-footer">
               <Lock size={14} />
-              <span>Strict Server-Side Session • HTTP-Only Cookies • Role-Based Access Control</span>
+              <span>Strict Server-Side Session â€¢ HTTP-Only Cookies â€¢ Role-Based Access Control</span>
             </div>
           </form>
         </div>
@@ -1309,37 +1320,37 @@ export default function UnifiedAdminPortal({ initialTab }) {
               onClick={() => { setActiveTab('leads'); fetchLeads(); }}
               className={`portal-pill ${activeTab === 'leads' ? 'active' : ''}`}
             >
-              <UserCheck size={14} /> Leads ({leads.length || 6})
+              <UserCheck size={14} /> Leads ({leads.length})
             </button>
             <button
               onClick={() => { setActiveTab('builder'); fetchBuilders('all'); }}
               className={`portal-pill ${activeTab === 'builder' ? 'active' : ''}`}
             >
-              <Building2 size={14} /> Builders ({builders.length || 80})
+              <Building2 size={14} /> Builders ({builders.length})
             </button>
             <button
               onClick={() => { setActiveTab('schools'); fetchSchools('all'); }}
               className={`portal-pill ${activeTab === 'schools' ? 'active' : ''}`}
             >
-              <GraduationCap size={14} /> Schools ({schools.length || 24})
+              <GraduationCap size={14} /> Schools ({schools.length})
             </button>
             <button
               onClick={() => { setActiveTab('colleges'); fetchColleges('all'); }}
               className={`portal-pill ${activeTab === 'colleges' ? 'active' : ''}`}
             >
-              <Award size={14} /> Colleges ({colleges.length || 56})
+              <Award size={14} /> Colleges ({colleges.length})
             </button>
             <button
               onClick={() => { setActiveTab('templates'); fetchTemplates(); }}
               className={`portal-pill ${activeTab === 'templates' ? 'active' : ''}`}
             >
-              <FileText size={14} /> Templates ({templates.length || 6})
+              <FileText size={14} /> Templates ({templates.length})
             </button>
             <button
               onClick={() => { setActiveTab('campaigns'); fetchCampaigns(); }}
               className={`portal-pill ${activeTab === 'campaigns' ? 'active' : ''}`}
             >
-              <Send size={14} /> Campaigns ({campaigns.length || 4})
+              <Send size={14} /> Campaigns ({campaigns.length})
             </button>
             <button
               onClick={() => { setActiveTab('analytics'); fetchAnalytics(); }}
@@ -1407,7 +1418,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'leads' ? 'active' : ''}`}
             >
               <UserCheck size={18} /> <span>Leads</span>
-              <span className="portal-nav-count">{leads.length || 6}</span>
+              <span className="portal-nav-count">{leads.length}</span>
             </button>
 
             <div className="portal-nav-group-title">PASSWORD-PROTECTED DATABASES</div>
@@ -1417,7 +1428,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'builder' ? 'active' : ''}`}
             >
               <Building2 size={18} /> <span>Builder Database</span>
-              <span className="portal-nav-count">{builders.length || 80}</span>
+              <span className="portal-nav-count">{builders.length}</span>
             </button>
 
             <button
@@ -1425,7 +1436,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'schools' ? 'active' : ''}`}
             >
               <GraduationCap size={18} /> <span>School Funding Database</span>
-              <span className="portal-nav-count">{schools.length || 24}</span>
+              <span className="portal-nav-count">{schools.length}</span>
             </button>
 
             <button
@@ -1433,7 +1444,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'colleges' ? 'active' : ''}`}
             >
               <Award size={18} /> <span>College & Univ Database</span>
-              <span className="portal-nav-count">{colleges.length || 56}</span>
+              <span className="portal-nav-count">{colleges.length}</span>
             </button>
 
             <div className="portal-nav-group-title">COMMUNICATION & CAMPAIGNS</div>
@@ -1443,7 +1454,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'templates' ? 'active' : ''}`}
             >
               <FileText size={18} /> <span>Templates</span>
-              <span className="portal-nav-count">{templates.length || 6}</span>
+              <span className="portal-nav-count">{templates.length}</span>
             </button>
 
             <button
@@ -1451,7 +1462,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               className={`portal-nav-item ${activeTab === 'campaigns' ? 'active' : ''}`}
             >
               <Send size={18} /> <span>Campaigns</span>
-              <span className="portal-nav-count">{campaigns.length || 4}</span>
+              <span className="portal-nav-count">{campaigns.length}</span>
             </button>
 
             <button
@@ -1555,10 +1566,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon blue">
                       <Building2 size={24} />
                     </div>
-                    <div className="portal-db-card-count">{overviewData?.databases?.builderDatabase?.count || builders.length || 80}</div>
+                    <div className="portal-db-card-count">{overviewData?.databases?.builderDatabase?.count ?? builders.length}</div>
                   </div>
                   <h3>1. Builder Database</h3>
-                  <p>80 Verified Developers • MahaRERA Certified • 10 Maharashtra Cities</p>
+                  <p>80 Verified Developers â€¢ MahaRERA Certified â€¢ 10 Maharashtra Cities</p>
                   <div className="portal-db-card-footer">
                     <span>Residential Developers, Contacts & APF Deals</span>
                     <ArrowUpRight size={14} />
@@ -1571,7 +1582,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon green">
                       <GraduationCap size={24} />
                     </div>
-                    <div className="portal-db-card-count">{overviewData?.schools?.totalSchools || schools.length || 24}</div>
+                    <div className="portal-db-card-count">{overviewData?.schools?.totalSchools ?? schools.length}</div>
                   </div>
                   <h3>2. School Funding Database</h3>
                   <p>24 K-12 Chains, School Groups & Boarding Institutions</p>
@@ -1587,10 +1598,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon purple">
                       <Award size={24} />
                     </div>
-                    <div className="portal-db-card-count">{overviewData?.colleges?.totalColleges || colleges.length || 56}</div>
+                    <div className="portal-db-card-count">{overviewData?.colleges?.totalColleges ?? colleges.length}</div>
                   </div>
                   <h3>3. College & University Database</h3>
-                  <p>56 Higher Education Institutions • Engineering, Medical & Deemed</p>
+                  <p>56 Higher Education Institutions â€¢ Engineering, Medical & Deemed</p>
                   <div className="portal-db-card-footer">
                     <span>Expansion Finance & Working Capital</span>
                     <ArrowUpRight size={14} />
@@ -1603,10 +1614,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon amber">
                       <UserCheck size={24} />
                     </div>
-                    <div className="portal-db-card-count">{leads.length || overviewData?.leads?.totalLeads || 6}</div>
+                    <div className="portal-db-card-count">{leads.length || overviewData?.leads?.totalLeads || 0}</div>
                   </div>
                   <h3>4. Consumer Leads CRM</h3>
-                  <p>Verified Retail Loan Borrowers • Eligibility Assessment Profiles</p>
+                  <p>Verified Retail Loan Borrowers â€¢ Eligibility Assessment Profiles</p>
                   <div className="portal-db-card-footer">
                     <span>Borrower Leads, Status & WhatsApp Connect</span>
                     <ArrowUpRight size={14} />
@@ -1619,10 +1630,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon teal">
                       <FileText size={24} />
                     </div>
-                    <div className="portal-db-card-count">{templates.length || 12}</div>
+                    <div className="portal-db-card-count">{templates.length}</div>
                   </div>
                   <h3>5. Templates Engine</h3>
-                  <p>WhatsApp & Email Templates • Meta WABA Status Active</p>
+                  <p>WhatsApp & Email Templates â€¢ Meta WABA Status Active</p>
                   <div className="portal-db-card-footer">
                     <span>Productwise Messaging, Variables & Preview</span>
                     <ArrowUpRight size={14} />
@@ -1635,10 +1646,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-db-card-icon rose">
                       <Send size={24} />
                     </div>
-                    <div className="portal-db-card-count">{campaigns.length || 4}</div>
+                    <div className="portal-db-card-count">{campaigns.length}</div>
                   </div>
                   <h3>6. Campaigns Automation</h3>
-                  <p>Audience Segments • Zero-Spend Simulated Dry Runs (Mock Mode)</p>
+                  <p>Audience Segments â€¢ Zero-Spend Simulated Dry Runs (Mock Mode)</p>
                   <div className="portal-db-card-footer">
                     <span>Dry-Run Engine, Approval Gate & Dispatch Log</span>
                     <ArrowUpRight size={14} />
@@ -1648,12 +1659,12 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
               {/* Module A Cards */}
               <div className="portal-section-label">
-                <Building2 size={16} /> MODULE A — MAHARASHTRA BUILDER PARTNERSHIPS
+                <Building2 size={16} /> MODULE A â€” MAHARASHTRA BUILDER PARTNERSHIPS
               </div>
               <div className="portal-kpi-grid">
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Total Builder Companies</span>
-                  <span className="portal-kpi-val text-primary">{overviewData?.builder?.totalBuilders || 80}</span>
+                  <span className="portal-kpi-val text-primary">{overviewData?.builder?.totalBuilders ?? builders.length}</span>
                   <span className="portal-kpi-sub">Across 10 Maharashtra Cities</span>
                 </div>
                 <div className="portal-kpi-card">
@@ -1675,22 +1686,22 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
               {/* Module B Cards */}
               <div className="portal-section-label mt-6">
-                <GraduationCap size={16} /> MODULE B — INDIA EDUCATION INSTITUTIONAL FUNDING
+                <GraduationCap size={16} /> MODULE B â€” INDIA EDUCATION INSTITUTIONAL FUNDING
               </div>
               <div className="portal-kpi-grid">
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Educational Institutions</span>
-                  <span className="portal-kpi-val text-emerald">{overviewData?.education?.totalInstitutions || 80}</span>
+                  <span className="portal-kpi-val text-emerald">{overviewData?.education?.totalInstitutions ?? (schools.length + colleges.length)}</span>
                   <span className="portal-kpi-sub">Schools, Colleges & Trusts</span>
                 </div>
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Priority A+ Prospects</span>
                   <span className="portal-kpi-val text-success">{overviewData?.education?.aPlusProspects || 52}</span>
-                  <span className="portal-kpi-sub">Score ≥ 90 / Top Expansion</span>
+                  <span className="portal-kpi-sub">Score â‰¥ 90 / Top Expansion</span>
                 </div>
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Permission Pending</span>
-                  <span className="portal-kpi-val text-warning">{overviewData?.education?.permissionPending || 80}</span>
+                  <span className="portal-kpi-val text-warning">{overviewData?.education?.permissionPending ?? 0}</span>
                   <span className="portal-kpi-sub">Cadence Rules Enforced</span>
                 </div>
                 <div className="portal-kpi-card">
@@ -1754,7 +1765,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     value={leadSearch}
                     onChange={(e) => setLeadSearch(e.target.value)}
                   />
-                  {leadSearch && <button onClick={() => setLeadSearch('')} className="portal-clear-btn">✕</button>}
+                  {leadSearch && <button onClick={() => setLeadSearch('')} className="portal-clear-btn">âœ•</button>}
                 </div>
 
                 <div className="portal-filter-selects">
@@ -1803,7 +1814,22 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredLeads.length === 0 ? (
+                    {leadsLoading ? (
+                      <tr>
+                        <td colSpan="9" style={{ textAlign: 'center', padding: '36px', color: '#64748B' }}>
+                          Loading leads...
+                        </td>
+                      </tr>
+                    ) : leadsError ? (
+                      <tr>
+                        <td colSpan="9" style={{ textAlign: 'center', padding: '36px', color: '#991B1B', background: '#FEF2F2' }}>
+                          <div style={{ marginBottom: '10px', fontWeight: 600 }}>{leadsError}</div>
+                          <button type="button" className="portal-btn portal-btn-outline" onClick={fetchLeads}>
+                            Retry Loading Leads
+                          </button>
+                        </td>
+                      </tr>
+                    ) : filteredLeads.length === 0 ? (
                       <tr>
                         <td colSpan="9" style={{ textAlign: 'center', padding: '36px', color: '#64748B' }}>
                           No leads matched your search and filter criteria.
@@ -1820,7 +1846,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                           <td>
                             <span className="portal-badge badge-primary">{l.loan_type}</span>
                           </td>
-                          <td><strong>₹{(l.amount / 100000).toLocaleString('en-IN')} Lakh</strong></td>
+                          <td><strong>â‚¹{(l.amount / 100000).toLocaleString('en-IN')} Lakh</strong></td>
                           <td>{l.city}</td>
                           <td>{l.created_at ? l.created_at.split('T')[0] : 'Today'}</td>
                           <td>
@@ -1872,7 +1898,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               <div className="portal-pane-header">
                 <div>
                   <h2>Database 1: Maharashtra Builder Database</h2>
-                  <p>80 Benchmark Residential Developers across 10 Cities • MahaRERA Verified Database</p>
+                  <p>80 Benchmark Residential Developers across 10 Cities â€¢ MahaRERA Verified Database</p>
                 </div>
                 <div className="flex-align gap-2">
                   <a href="/api/portal/builder/export" target="_blank" rel="noreferrer" className="portal-btn portal-btn-outline">
@@ -1887,37 +1913,37 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   onClick={() => { setBuilderSubview('all'); fetchBuilders('all'); }}
                   className={`portal-subview-tab ${builderSubview === 'all' ? 'active' : ''}`}
                 >
-                  All Builders <span className="portal-subview-badge">{builderSubviewCounts.all || builders.length || 80}</span>
+                  All Builders <span className="portal-subview-badge">{builderSubviewCounts.all ?? builders.length}</span>
                 </button>
                 <button
                   onClick={() => { setBuilderSubview('residential'); fetchBuilders('residential'); }}
                   className={`portal-subview-tab ${builderSubview === 'residential' ? 'active' : ''}`}
                 >
-                  Residential Developers <span className="portal-subview-badge">{builderSubviewCounts.residential || 80}</span>
+                  Residential Developers <span className="portal-subview-badge">{builderSubviewCounts.residential ?? 0}</span>
                 </button>
                 <button
                   onClick={() => { setBuilderSubview('contacts'); fetchBuilders('contacts'); }}
                   className={`portal-subview-tab ${builderSubview === 'contacts' ? 'active' : ''}`}
                 >
-                  Builder Contacts <span className="portal-subview-badge">{builderSubviewCounts.contacts || 80}</span>
+                  Builder Contacts <span className="portal-subview-badge">{builderSubviewCounts.contacts ?? 0}</span>
                 </button>
                 <button
                   onClick={() => { setBuilderSubview('decision_makers'); fetchBuilders('decision_makers'); }}
                   className={`portal-subview-tab ${builderSubview === 'decision_makers' ? 'active' : ''}`}
                 >
-                  Decision Makers <span className="portal-subview-badge">{builderSubviewCounts.decision_makers || 80}</span>
+                  Decision Makers <span className="portal-subview-badge">{builderSubviewCounts.decision_makers ?? 0}</span>
                 </button>
                 <button
                   onClick={() => { setBuilderSubview('pipeline'); fetchBuilders('pipeline'); }}
                   className={`portal-subview-tab ${builderSubview === 'pipeline' ? 'active' : ''}`}
                 >
-                  Partnership Pipeline <span className="portal-subview-badge">{builderSubviewCounts.pipeline || 80}</span>
+                  Partnership Pipeline <span className="portal-subview-badge">{builderSubviewCounts.pipeline ?? 0}</span>
                 </button>
                 <button
                   onClick={() => { setBuilderSubview('tasks'); fetchBuilders('tasks'); }}
                   className={`portal-subview-tab ${builderSubview === 'tasks' ? 'active' : ''}`}
                 >
-                  Follow-up Tasks <span className="portal-subview-badge">{builderSubviewCounts.tasks || 80}</span>
+                  Follow-up Tasks <span className="portal-subview-badge">{builderSubviewCounts.tasks ?? 0}</span>
                 </button>
               </div>
 
@@ -2009,9 +2035,9 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-drawer-header">
                       <div>
                         <h3>{selectedBuilder.company_name}</h3>
-                        <span className="text-muted"><code>{selectedBuilder.builder_id}</code> • {selectedBuilder.city}</span>
+                        <span className="text-muted"><code>{selectedBuilder.builder_id}</code> â€¢ {selectedBuilder.city}</span>
                       </div>
-                      <button onClick={() => setSelectedBuilder(null)} className="portal-btn-icon">✕</button>
+                      <button onClick={() => setSelectedBuilder(null)} className="portal-btn-icon">âœ•</button>
                     </div>
 
                     <div className="portal-drawer-body">
@@ -2084,7 +2110,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                         {selectedBuilder.auditor_notes && (
                           <p className="mt-2"><strong>Auditor Notes:</strong> <em>{selectedBuilder.auditor_notes}</em></p>
                         )}
-                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedBuilder.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> • Idempotent Provenance Verified</p>
+                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedBuilder.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> â€¢ Idempotent Provenance Verified</p>
                       </div>
                     </div>
                   </div>
@@ -2099,7 +2125,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               <div className="portal-pane-header">
                 <div>
                   <h2>Database 2: School Funding Database</h2>
-                  <p>24 K-12 Chains, School Groups, Boards & Residential Campuses • Infrastructure Finance Desk</p>
+                  <p>24 K-12 Chains, School Groups, Boards & Residential Campuses â€¢ Infrastructure Finance Desk</p>
                 </div>
                 <div className="flex-align gap-2">
                   <a href="/api/portal/education/schools/export" target="_blank" rel="noreferrer" className="portal-btn portal-btn-outline">
@@ -2122,7 +2148,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   onClick={() => { setSchoolsSubview('all'); fetchSchools('all'); }}
                   className={`portal-subview-tab ${schoolsSubview === 'all' ? 'active' : ''}`}
                 >
-                  All Schools <span className="portal-subview-badge">{schoolsSubviewCounts.all || schools.length || 24}</span>
+                  All Schools <span className="portal-subview-badge">{schoolsSubviewCounts.all ?? schools.length}</span>
                 </button>
                 <button
                   onClick={() => { setSchoolsSubview('groups'); fetchSchools('groups'); }}
@@ -2146,7 +2172,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   onClick={() => { setSchoolsSubview('pipeline'); fetchSchools('pipeline'); }}
                   className={`portal-subview-tab ${schoolsSubview === 'pipeline' ? 'active' : ''}`}
                 >
-                  Follow-up Pipeline <span className="portal-subview-badge">{schoolsSubviewCounts.pipeline || 24}</span>
+                  Follow-up Pipeline <span className="portal-subview-badge">{schoolsSubviewCounts.pipeline ?? 0}</span>
                 </button>
               </div>
 
@@ -2249,9 +2275,9 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-drawer-header">
                       <div>
                         <h3>{selectedSchool.institution_name}</h3>
-                        <span className="text-muted"><code>{selectedSchool.institution_id}</code> • {selectedSchool.city}, {selectedSchool.state}</span>
+                        <span className="text-muted"><code>{selectedSchool.institution_id}</code> â€¢ {selectedSchool.city}, {selectedSchool.state}</span>
                       </div>
-                      <button onClick={() => setSelectedSchool(null)} className="portal-btn-icon">✕</button>
+                      <button onClick={() => setSelectedSchool(null)} className="portal-btn-icon">âœ•</button>
                     </div>
 
                     <div className="portal-drawer-body">
@@ -2275,9 +2301,9 @@ export default function UnifiedAdminPortal({ initialTab }) {
                       <div className="portal-card mt-3" style={{ background: 'var(--portal-bg-alt, #fafbfc)' }}>
                         <h4>Institutional Lending & Infrastructure Intelligence</h4>
                         <div className="portal-score-breakdown">
-                          <div><span>Potential Borrowing Capacity:</span> <strong className="text-primary">{selectedSchool.potential_borrowing_capacity || '₹5 Cr - ₹10 Cr'}</strong></div>
-                          <div><span>Secured LAP Potential:</span> <strong>{selectedSchool.secured_lap_potential || 'Up to ₹10 Cr against Campus Property'}</strong></div>
-                          <div><span>Unsecured OD Potential:</span> <strong>{selectedSchool.unsecured_od_potential || '₹50L - ₹1.5 Cr Working Capital OD'}</strong></div>
+                          <div><span>Potential Borrowing Capacity:</span> <strong className="text-primary">{selectedSchool.potential_borrowing_capacity || 'â‚¹5 Cr - â‚¹10 Cr'}</strong></div>
+                          <div><span>Secured LAP Potential:</span> <strong>{selectedSchool.secured_lap_potential || 'Up to â‚¹10 Cr against Campus Property'}</strong></div>
+                          <div><span>Unsecured OD Potential:</span> <strong>{selectedSchool.unsecured_od_potential || 'â‚¹50L - â‚¹1.5 Cr Working Capital OD'}</strong></div>
                           <div><span>Property Evidence:</span> <strong>{selectedSchool.property_ownership_evidence || 'Clear Land Title & Campus Structure'}</strong></div>
                         </div>
                         <p className="mt-2"><strong>Potential Collateral:</strong> {selectedSchool.potential_collateral || 'Institutional Land, School Building & Operational Cash Flows'}</p>
@@ -2300,7 +2326,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                         <h4>Operational Verification & Provenance</h4>
                         <p><strong>Priority Tier:</strong> <span className="portal-badge badge-success">{selectedSchool.lead_priority_tier}</span> (Score: {selectedSchool.qualification_score}/100)</p>
                         <p><strong>Verification Status:</strong> {selectedSchool.verification_status}</p>
-                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedSchool.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> • Forensic Lineage Verified</p>
+                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedSchool.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> â€¢ Forensic Lineage Verified</p>
                       </div>
                     </div>
                   </div>
@@ -2315,7 +2341,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               <div className="portal-pane-header">
                 <div>
                   <h2>Database 3: College & University Funding Database</h2>
-                  <p>56 Higher Education Institutions • Engineering, Medical, Deemed & Autonomous Campuses</p>
+                  <p>56 Higher Education Institutions â€¢ Engineering, Medical, Deemed & Autonomous Campuses</p>
                 </div>
                 <div className="flex-align gap-2">
                   <a href="/api/portal/education/colleges/export" target="_blank" rel="noreferrer" className="portal-btn portal-btn-outline">
@@ -2330,7 +2356,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   onClick={() => { setCollegesSubview('all'); fetchColleges('all'); }}
                   className={`portal-subview-tab ${collegesSubview === 'all' ? 'active' : ''}`}
                 >
-                  All Higher Ed <span className="portal-subview-badge">{collegesSubviewCounts.all || colleges.length || 56}</span>
+                  All Higher Ed <span className="portal-subview-badge">{collegesSubviewCounts.all ?? colleges.length}</span>
                 </button>
                 <button
                   onClick={() => { setCollegesSubview('engineering'); fetchColleges('engineering'); }}
@@ -2378,7 +2404,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   onClick={() => { setCollegesSubview('pipeline'); fetchColleges('pipeline'); }}
                   className={`portal-subview-tab ${collegesSubview === 'pipeline' ? 'active' : ''}`}
                 >
-                  Follow-up Pipeline <span className="portal-subview-badge">{collegesSubviewCounts.pipeline || 56}</span>
+                  Follow-up Pipeline <span className="portal-subview-badge">{collegesSubviewCounts.pipeline ?? 0}</span>
                 </button>
               </div>
 
@@ -2450,7 +2476,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                           </span>
                         </td>
                         <td><strong>{c.qualification_score}</strong>/100</td>
-                        <td>{c.potential_funding_requirement || '₹5Cr - ₹10Cr'}</td>
+                        <td>{c.potential_funding_requirement || 'â‚¹5Cr - â‚¹10Cr'}</td>
                         <td>
                           <button onClick={() => setSelectedCollege(c)} className="portal-btn-sm portal-btn-outline">
                             <Eye size={12} /> View
@@ -2469,9 +2495,9 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div className="portal-drawer-header">
                       <div>
                         <h3>{selectedCollege.institution_name}</h3>
-                        <span className="text-muted"><code>{selectedCollege.institution_id}</code> • {selectedCollege.city}, {selectedCollege.state}</span>
+                        <span className="text-muted"><code>{selectedCollege.institution_id}</code> â€¢ {selectedCollege.city}, {selectedCollege.state}</span>
                       </div>
-                      <button onClick={() => setSelectedCollege(null)} className="portal-btn-icon">✕</button>
+                      <button onClick={() => setSelectedCollege(null)} className="portal-btn-icon">âœ•</button>
                     </div>
 
                     <div className="portal-drawer-body">
@@ -2495,9 +2521,9 @@ export default function UnifiedAdminPortal({ initialTab }) {
                       <div className="portal-card mt-3" style={{ background: 'var(--portal-bg-alt, #fafbfc)' }}>
                         <h4>Institutional Lending & Infrastructure Intelligence</h4>
                         <div className="portal-score-breakdown">
-                          <div><span>Potential Borrowing Capacity:</span> <strong className="text-primary">{selectedCollege.potential_borrowing_capacity || '₹5 Cr - ₹10 Cr'}</strong></div>
-                          <div><span>Secured LAP Potential:</span> <strong>{selectedCollege.secured_lap_potential || 'Up to ₹10 Cr against Campus Real Estate'}</strong></div>
-                          <div><span>Unsecured OD Potential:</span> <strong>{selectedCollege.unsecured_od_potential || '₹50L - ₹1.5 Cr Working Capital OD'}</strong></div>
+                          <div><span>Potential Borrowing Capacity:</span> <strong className="text-primary">{selectedCollege.potential_borrowing_capacity || 'â‚¹5 Cr - â‚¹10 Cr'}</strong></div>
+                          <div><span>Secured LAP Potential:</span> <strong>{selectedCollege.secured_lap_potential || 'Up to â‚¹10 Cr against Campus Real Estate'}</strong></div>
+                          <div><span>Unsecured OD Potential:</span> <strong>{selectedCollege.unsecured_od_potential || 'â‚¹50L - â‚¹1.5 Cr Working Capital OD'}</strong></div>
                           <div><span>Property Evidence:</span> <strong>{selectedCollege.property_ownership_evidence || 'Owned Multi-Acre Campus & Infrastructure'}</strong></div>
                         </div>
                         <p className="mt-2"><strong>Potential Collateral:</strong> {selectedCollege.potential_collateral || 'College Land, Academic Buildings, Hospital Assets & Fee Receivables'}</p>
@@ -2522,7 +2548,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                         <h4>Operational Verification & Provenance</h4>
                         <p><strong>Priority Tier:</strong> <span className="portal-badge badge-success">{selectedCollege.lead_priority_tier}</span> (Score: {selectedCollege.qualification_score}/100)</p>
                         <p><strong>Verification Status:</strong> {selectedCollege.verification_status}</p>
-                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedCollege.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> • Forensic Lineage Verified</p>
+                        <p className="mt-2 text-muted text-xs">Source Batch ID: <code>{selectedCollege.source_lineage_batch_id || 'BATCH-20261107-P5318'}</code> â€¢ Forensic Lineage Verified</p>
                       </div>
                     </div>
                   </div>
@@ -2681,7 +2707,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                         <td>{e.city}</td>
                         <td>
                           <div className="text-xs">{e.partnership_interest || e.funding_requirement}</div>
-                          {e.estimated_amount && <div className="text-muted text-xs">Amount: ₹{(e.estimated_amount / 10000000).toFixed(1)} Cr</div>}
+                          {e.estimated_amount && <div className="text-muted text-xs">Amount: â‚¹{(e.estimated_amount / 10000000).toFixed(1)} Cr</div>}
                         </td>
                         <td>{e.created_at ? e.created_at.split('T')[0] : 'Today'}</td>
                         <td>
@@ -2740,7 +2766,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     </span>
                   </div>
                   <div style={{ fontSize: '0.8rem', opacity: 0.92, marginTop: '4px' }}>
-                    Provider Mode: <strong>{(metaStatus?.provider_mode || 'mock').toUpperCase()} SANDBOX</strong> • Zero Live Dispatches • {metaStatus?.notice || 'Direct Meta Graph API sync requires META_ACCESS_TOKEN (whatsapp_business_management).'}
+                    Provider Mode: <strong>{(metaStatus?.provider_mode || 'mock').toUpperCase()} SANDBOX</strong> â€¢ Zero Live Dispatches â€¢ {metaStatus?.notice || 'Direct Meta Graph API sync requires META_ACCESS_TOKEN (whatsapp_business_management).'}
                   </div>
                 </div>
                 <div className="portal-waba-badges">
@@ -2830,7 +2856,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     value={templateSearch}
                     onChange={(e) => setTemplateSearch(e.target.value)}
                   />
-                  {templateSearch && <button onClick={() => setTemplateSearch('')} className="portal-clear-btn">✕</button>}
+                  {templateSearch && <button onClick={() => setTemplateSearch('')} className="portal-clear-btn">âœ•</button>}
                 </div>
 
                 <div className="portal-filter-selects" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -2894,8 +2920,8 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     className="portal-select"
                     aria-label="Sort templates"
                   >
-                    <option value="name_asc">Sort: Name (A–Z)</option>
-                    <option value="name_desc">Sort: Name (Z–A)</option>
+                    <option value="name_asc">Sort: Name (Aâ€“Z)</option>
+                    <option value="name_desc">Sort: Name (Zâ€“A)</option>
                     <option value="updated_desc">Sort: Recently Updated</option>
                   </select>
                 </div>
@@ -2941,10 +2967,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                           </div>
                           <h3 style={{ marginTop: '10px', fontSize: '1rem', color: '#0F172A' }}>{t.display_name || t.name}</h3>
                           <div className="text-muted text-xs" style={{ marginTop: '2px' }}>
-                            Code: <code>{t.name}</code> • ID: <code>{t.template_id}</code>
+                            Code: <code>{t.name}</code> â€¢ ID: <code>{t.template_id}</code>
                           </div>
                           <div className="text-muted text-xs" style={{ marginTop: '2px' }}>
-                            Category: <strong>{t.category}</strong> • Lang: <strong>{t.language || 'en'}</strong> • Meta ID: <code>{t.meta_id || 'Local Only'}</code>
+                            Category: <strong>{t.category}</strong> â€¢ Lang: <strong>{t.language || 'en'}</strong> â€¢ Meta ID: <code>{t.meta_id || 'Local Only'}</code>
                           </div>
 
                           {t.header && (
@@ -2967,7 +2993,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '8px' }}>
                               {t.buttons.map((btn, bIdx) => (
                                 <span key={bIdx} style={{ fontSize: '0.7rem', background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE', borderRadius: '12px', padding: '2px 8px', fontWeight: 600 }}>
-                                  ↪ {btn}
+                                  â†ª {btn}
                                 </span>
                               ))}
                             </div>
@@ -3200,13 +3226,13 @@ export default function UnifiedAdminPortal({ initialTab }) {
                 <h3>Cadence & Suppression Playbooks (Standard Operating Procedures)</h3>
                 <div className="portal-grid-2 mt-3">
                   <div>
-                    <h4>Module A — Builder Outreach Stages</h4>
+                    <h4>Module A â€” Builder Outreach Stages</h4>
                     <p><strong>Activity A:</strong> Company contact verification and desk extensions confirmation.</p>
                     <p><strong>Activity B:</strong> Formal APF presentation highlighting on-site loan desks and 30+ banking tie-ups.</p>
                     <p><strong>Activity C:</strong> Execution of bilateral Home Loan Referral MOU with transparent commission matrices.</p>
                   </div>
                   <div>
-                    <h4>Module B — Education Follow-up Cadence</h4>
+                    <h4>Module B â€” Education Follow-up Cadence</h4>
                     <p><strong>Step 1 (Day 2):</strong> Institutional introduction to Managing Trustee regarding campus CAPEX.</p>
                     <p><strong>Step 2 (Day 5):</strong> Follow-up phone consultation regarding structured LAP or bank OD parameters.</p>
                     <p><strong>Step 3 (Day 10):</strong> Product sheet delivery (tenure, LTV, interest margins).</p>
@@ -3236,22 +3262,22 @@ export default function UnifiedAdminPortal({ initialTab }) {
               <div className="portal-analytics-grid">
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Builders Directory</span>
-                  <span className="portal-kpi-val text-primary">{builders.length || 80}</span>
+                  <span className="portal-kpi-val text-primary">{builders.length}</span>
                   <span className="portal-kpi-sub">MahaRERA Verified Developers</span>
                 </div>
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Educational Institutions</span>
-                  <span className="portal-kpi-val text-emerald">{schools.length + colleges.length || 80}</span>
+                  <span className="portal-kpi-val text-emerald">{schools.length + colleges.length}</span>
                   <span className="portal-kpi-sub">24 Schools + 56 Colleges</span>
                 </div>
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Consumer Loan Leads</span>
-                  <span className="portal-kpi-val text-accent">{leads.length || 6}</span>
+                  <span className="portal-kpi-val text-accent">{leads.length}</span>
                   <span className="portal-kpi-sub">Active Consumer Inquiries</span>
                 </div>
                 <div className="portal-kpi-card">
                   <span className="portal-kpi-title">Capital Pipeline</span>
-                  <span className="portal-kpi-val text-success">₹1,550+ Cr</span>
+                  <span className="portal-kpi-val text-success">â‚¹1,550+ Cr</span>
                   <span className="portal-kpi-sub">Estimated Combined Demand</span>
                 </div>
               </div>
@@ -3296,7 +3322,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   <h3>Institutional Funding Priority Tiers</h3>
                   <div className="portal-funnel-bar-wrap">
                     <div className="portal-funnel-row">
-                      <div className="portal-funnel-lbl">Tier A+ (Score ≥ 90)</div>
+                      <div className="portal-funnel-lbl">Tier A+ (Score â‰¥ 90)</div>
                       <div className="portal-funnel-bar-bg">
                         <div className="portal-funnel-bar-fill" style={{ width: '65%', background: 'linear-gradient(90deg, #10B981, #059669)' }}></div>
                       </div>
@@ -3550,7 +3576,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   <div className="portal-channel-item">
                     <div>
                       <strong>WhatsApp Cloud Platform:</strong>
-                      <p className="text-muted text-xs">Meta Graph API • Permission-Checked</p>
+                      <p className="text-muted text-xs">Meta Graph API â€¢ Permission-Checked</p>
                     </div>
                     <span className="portal-badge badge-success">Connected</span>
                   </div>
@@ -3565,7 +3591,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
                 <div className="portal-card">
                   <h3>Operational Schedule</h3>
-                  <p><strong>Business Days:</strong> Monday to Friday (10:00 AM – 6:30 PM IST)</p>
+                  <p><strong>Business Days:</strong> Monday to Friday (10:00 AM â€“ 6:30 PM IST)</p>
                   <p><strong>Follow-Up Cadence Rules:</strong> Strictly skip weekends and Maharashtra gazetted holidays.</p>
                   <p><strong>Data Retention Policy:</strong> Audit logs preserved indefinitely for executive compliance.</p>
                 </div>
@@ -3670,7 +3696,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                 <label>Header (Optional)</label>
                 <input
                   type="text"
-                  placeholder="e.g. Avani Loan Services — Exclusive APF Desk"
+                  placeholder="e.g. Avani Loan Services â€” Exclusive APF Desk"
                   value={tplForm.header}
                   onChange={(e) => setTplForm({ ...tplForm, header: e.target.value })}
                 />
@@ -3736,7 +3762,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                     <div><strong>Internal ID:</strong> <code>{tplPreviewData.template.template_id}</code></div>
                     <div><strong>Template Name:</strong> <code>{tplPreviewData.template.name}</code></div>
                     <div><strong>Meta Template ID:</strong> <code>{tplPreviewData.template.meta_id || 'Local Only (Not Synced)'}</code></div>
-                    <div><strong>Channel / Category:</strong> {tplPreviewData.template.channel} • {tplPreviewData.template.category}</div>
+                    <div><strong>Channel / Category:</strong> {tplPreviewData.template.channel} â€¢ {tplPreviewData.template.category}</div>
                     <div><strong>Language:</strong> {tplPreviewData.template.language || 'en'}</div>
                     <div>
                       <strong>Approval Status:</strong>{' '}
@@ -3767,7 +3793,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                         return (
                           <div key={vKey} style={{ marginBottom: '8px' }}>
                             <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: isEmpty ? '#DC2626' : '#334155', marginBottom: '2px' }}>
-                              Placeholder &#123;&#123;{vKey}&#125;&#125;{labelHint} {isEmpty && '— REQUIRED'}
+                              Placeholder &#123;&#123;{vKey}&#125;&#125;{labelHint} {isEmpty && 'â€” REQUIRED'}
                             </label>
                             <input
                               type="text"
@@ -3788,11 +3814,11 @@ export default function UnifiedAdminPortal({ initialTab }) {
                       })}
                       {Object.values(previewVars).some(v => !v || String(v).trim() === '') ? (
                         <div style={{ fontSize: '0.75rem', color: '#DC2626', fontWeight: 600, marginTop: '4px' }}>
-                          ⚠️ Validation Warning: One or more required placeholders are empty. Message dispatch is blocked until all variables are populated.
+                          âš ï¸ Validation Warning: One or more required placeholders are empty. Message dispatch is blocked until all variables are populated.
                         </div>
                       ) : (
                         <div style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: 600, marginTop: '4px' }}>
-                          ✓ All {Object.keys(previewVars).length} template variable(s) validated.
+                          âœ“ All {Object.keys(previewVars).length} template variable(s) validated.
                         </div>
                       )}
                     </div>
@@ -3830,10 +3856,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
                           border: `1px solid ${testSendResult.success ? '#BBF7D0' : '#FECACA'}`
                         }}
                       >
-                        <div><strong>{testSendResult.success ? '✓ Simulation Passed:' : '✕ Validation Failed:'}</strong> {testSendResult.message}</div>
+                        <div><strong>{testSendResult.success ? 'âœ“ Simulation Passed:' : 'âœ• Validation Failed:'}</strong> {testSendResult.message}</div>
                         {testSendResult.simulation && (
                           <div style={{ marginTop: '4px', fontFamily: 'monospace', fontSize: '0.7rem' }}>
-                            WAMID: {testSendResult.simulation.message_id} • Cost: ₹0 • Live Send: FALSE
+                            WAMID: {testSendResult.simulation.message_id} â€¢ Cost: â‚¹0 â€¢ Live Send: FALSE
                           </div>
                         )}
                       </div>
@@ -3857,7 +3883,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                       {tplPreviewData.template.footer && (
                         <div className="portal-wa-footer">{tplPreviewData.template.footer}</div>
                       )}
-                      <div className="portal-wa-time">10:30 AM ✓✓</div>
+                      <div className="portal-wa-time">10:30 AM âœ“âœ“</div>
                     </div>
                     {Array.isArray(tplPreviewData.template.buttons) && tplPreviewData.template.buttons.length > 0 && (
                       <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -3875,7 +3901,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                               boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
                             }}
                           >
-                            ↪ {b}
+                            â†ª {b}
                           </div>
                         ))}
                       </div>
@@ -3971,7 +3997,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   <option value="">Select a template blueprint</option>
                   {templates.map(t => (
                     <option key={t.template_id} value={t.template_id}>
-                      {t.display_name || t.name} ({t.channel} — {t.synced_from_meta && t.meta_approval_status === 'APPROVED' ? 'Meta Approved' : t.meta_approval_status || 'Local Draft'})
+                      {t.display_name || t.name} ({t.channel} â€” {t.synced_from_meta && t.meta_approval_status === 'APPROVED' ? 'Meta Approved' : t.meta_approval_status || 'Local Draft'})
                     </option>
                   ))}
                 </select>
@@ -4004,7 +4030,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
             <div className="portal-modal-header" style={{ background: '#F0FDF4', borderBottom: '1px solid #BBF7D0' }}>
               <CheckCircle2 size={32} color="#16A34A" />
               <h3>Dry Run Simulation Completed</h3>
-              <p>Audience verified • Zero messages dispatched • 100% Mock Safe</p>
+              <p>Audience verified â€¢ Zero messages dispatched â€¢ 100% Mock Safe</p>
             </div>
             <div className="portal-modal-body">
               <div className="portal-dryrun-summary">
@@ -4012,7 +4038,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
                   Template Applied: {dryRunSummary.template_applied || 'Default Direct Briefing'}
                 </div>
                 <div className="text-muted text-xs">
-                  Template Status: <strong>{dryRunSummary.template_status || 'N/A'}</strong> • Mode: <strong>{dryRunSummary.provider_mode || 'mock'}</strong>
+                  Template Status: <strong>{dryRunSummary.template_status || 'N/A'}</strong> â€¢ Mode: <strong>{dryRunSummary.provider_mode || 'mock'}</strong>
                 </div>
 
                 <div className="portal-dryrun-metrics">
@@ -4044,7 +4070,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
               <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '6px', fontSize: '0.8rem', color: '#334155' }}>
                 <div><strong>Simulation Result:</strong> <span className="portal-badge badge-success">{dryRunSummary.status || 'SUCCESSFUL_SIMULATION'}</span></div>
-                <div><strong>Live Messages Sent:</strong> 0 • <strong>Delivery Cost:</strong> ₹0.00 (PROVIDER_MODE=mock)</div>
+                <div><strong>Live Messages Sent:</strong> 0 â€¢ <strong>Delivery Cost:</strong> â‚¹0.00 (PROVIDER_MODE=mock)</div>
                 <div style={{ marginTop: '6px' }}><strong>Sample Rendered Message Preview:</strong></div>
                 <pre style={{ background: '#FFFFFF', padding: '8px', borderRadius: '4px', border: '1px solid #E2E8F0', fontSize: '0.75rem', marginTop: '4px', whiteSpace: 'pre-wrap' }}>
                   {dryRunSummary.sample_rendered_message || dryRunSummary.result_message}

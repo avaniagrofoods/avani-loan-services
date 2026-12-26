@@ -55,9 +55,13 @@ const pkMap = {
   portal_leads: 'lead_id'
 };
 
-// Ensure storage directory exists
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+// Ensure storage directory exists (skip on read-only Vercel serverless filesystem)
+if (!process.env.VERCEL && !fs.existsSync(DATA_DIR)) {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch (err) {
+    console.warn('[PortalDB] Unable to create DATA_DIR:', err.message);
+  }
 }
 
 // In-Memory table registers
@@ -107,6 +111,7 @@ function getTableFilePath(tableName) {
 }
 
 function persistTable(tableName) {
+  if (process.env.VERCEL) return;
   try {
     const filePath = getTableFilePath(tableName);
     let payload;

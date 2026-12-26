@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import './PortalModules.css';
 
 export default function PortalLogin() {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export default function PortalLogin() {
       if (!res.ok) {
         if (res.status === 429) {
           setError('Too many failed login attempts. Please wait and try again.');
+        } else if (res.status === 503) {
+          setError(data.message || 'Session store is temporarily unavailable. Please try again later.');
         } else {
           setError(data.message || 'Invalid username or password.');
         }
@@ -45,8 +48,8 @@ export default function PortalLogin() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-md p-8 border border-slate-200">
+    <div className="portal-shell min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
+      <div className="portal-login-card max-w-md w-full bg-white rounded-xl shadow-md p-8 border border-slate-200">
         <h1 className="text-2xl font-bold text-slate-900 mb-2">AVANI LOAN SERVICES</h1>
         <p className="text-sm text-slate-600 mb-6">Private Builders &amp; Institutional Management Portal</p>
 

@@ -36,6 +36,8 @@ import InstitutionalFundingPage from './pages/InstitutionalFundingPage';
 import PortalLogin from './pages/PortalLogin';
 import PortalBuilders from './pages/PortalBuilders';
 import PortalInstitutional from './pages/PortalInstitutional';
+import MsmeWorkingCapitalPage from './pages/MsmeWorkingCapitalPage';
+import BalanceTransferPage from './pages/BalanceTransferPage';
 
 // ── Financial Calculator Suite (Isolated & Password-Protected Admin) ──
 import { CalculatorAuthProvider } from './calculators/auth/CalculatorAuthContext';
@@ -98,6 +100,10 @@ export default function App() {
               <Route path="/blog/:slug" element={<BlogDetail />} />
               <Route path="/services" element={<ServicesList />} />
               <Route path="/services/:slug" element={<Service />} />
+              <Route path="/msme-working-capital" element={<MsmeWorkingCapitalPage />} />
+              <Route path="/working-capital" element={<MsmeWorkingCapitalPage />} />
+              <Route path="/msme-loans" element={<MsmeWorkingCapitalPage />} />
+              <Route path="/balance-transfer" element={<BalanceTransferPage />} />
               <Route path="/ai-assistant" element={<AIAssistant />} />
               {/* ── Unified Business Growth & Lead Management Portal ── */}
               <Route path="/admin" element={<UnifiedAdminPortal />} />

@@ -99,7 +99,25 @@ export class PortalAuthStore {
     this.users = new Map();         // username -> user (always in-process; small internal set)
     this.loginAttempts = new Map(); // username -> { count, lockedUntil }
     this.auditLogs = [];
-    this._store = options.sessionStore || createSessionAdapter();
+    this._explicitStore = options.sessionStore || null;
+    this._cachedStore = null;
+  }
+
+  _getStore() {
+    if (this._explicitStore) return this._explicitStore;
+    if (!this._cachedStore) {
+      this._cachedStore = createSessionAdapter();
+    }
+    return this._cachedStore;
+  }
+
+  get _store() {
+    return this._getStore();
+  }
+
+  set _store(v) {
+    this._explicitStore = v;
+    this._cachedStore = v;
   }
 
   logAudit(event) {
@@ -170,7 +188,11 @@ export class PortalAuthStore {
       expiresAt: now + ABSOLUTE_LIFETIME_MS
     };
 
-    await this._store.set(sessionId, sessionData, ABSOLUTE_LIFETIME_S);
+    try {
+      await this._getStore().set(sessionId, sessionData, ABSOLUTE_LIFETIME_S);
+    } catch {
+      return { ok: false, status: 503, error: 'SESSION_STORE_UNAVAILABLE', message: 'Session store is temporarily unavailable.' };
+    }
 
     this.logAudit({ userId: user.userId, action: 'LOGIN_SUCCESS', module: 'AUTH', correlationId });
     return {

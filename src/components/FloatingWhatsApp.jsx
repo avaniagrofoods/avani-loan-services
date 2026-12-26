@@ -5,11 +5,11 @@ import './FloatingActionButtons.css'; // Shared CSS for floating buttons
 export default function FloatingWhatsApp() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({ name: '', phone: '' });
+  const [statusMsg, setStatusMsg] = useState('');
+  const [formData, setFormData] = useState({ name: '', phone: '', consent: false });
   const [utm, setUtm] = useState({ source: '', medium: '', campaign: '' });
 
   useEffect(() => {
-    // Capture UTM parameters from URL
     const params = new URLSearchParams(window.location.search);
     setUtm({
       source: params.get('utm_source') || '',
@@ -20,30 +20,34 @@ export default function FloatingWhatsApp() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.consent) {
+      setStatusMsg('Please accept the privacy consent to proceed.');
+      return;
+    }
     setLoading(true);
+    setStatusMsg('');
 
     try {
-      // Send data to our unified CRM endpoint
-      await axios.post('/api/crm/sync', {
+      const res = await axios.post('/api/save-lead', {
         name: formData.name,
         phone: formData.phone,
+        loanType: 'WhatsApp Consultation',
         source: 'WhatsApp_Floating_Button',
         campaign: utm.campaign || 'Organic',
         utm_source: utm.source,
         utm_medium: utm.medium,
         utm_campaign: utm.campaign,
-        timestamp: new Date().toISOString()
+        consent: true
       });
 
-      // Open WhatsApp after successful capture
-      const message = encodeURIComponent(`Hi Avani Loan Service! My name is ${formData.name}. I need help with a loan.`);
-      window.open(`https://wa.me/919175635165?text=${message}`, '_blank');
-      
-      setShowForm(false);
+      if (res.data?.success) {
+        const message = encodeURIComponent(`Hi Avani Loan Service! My name is ${formData.name}. I need help with a loan.`);
+        window.open(`https://wa.me/919175635165?text=${message}`, '_blank', 'noopener,noreferrer');
+        setShowForm(false);
+      }
     } catch (err) {
-      console.error('CRM Sync Failed:', err);
-      // Fallback: Open WhatsApp anyway
-      window.open('https://wa.me/919175635165', '_blank');
+      const serverMsg = err.response?.data?.message;
+      setStatusMsg(serverMsg || 'Lead capture is temporarily paused. You can chat directly via WhatsApp or call +91 91756 35165.');
     } finally {
       setLoading(false);
     }
@@ -53,8 +57,8 @@ export default function FloatingWhatsApp() {
     <div className="fab-wrapper whatsapp-fab">
       {showForm && (
         <div className="fab-form-popup slide-in-bottom">
-          <button className="close-btn" onClick={() => setShowForm(false)}>×</button>
-          <h4>Chat on WhatsApp 💬</h4>
+          <button className="close-btn" type="button" onClick={() => setShowForm(false)} aria-label="Close">×</button>
+          <h4>Chat on WhatsApp</h4>
           <p>Please enter your details</p>
           <form onSubmit={handleSubmit}>
             <input 
@@ -71,10 +75,25 @@ export default function FloatingWhatsApp() {
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
             />
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '12px', color: '#334155', marginBottom: '10px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={formData.consent}
+                onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
+                required
+                style={{ width: 'auto', marginTop: '2px' }}
+              />
+              <span>I consent to Avani Loan Services contacting me regarding my loan enquiry.</span>
+            </label>
             <button type="submit" disabled={loading} className="wa-submit-btn">
               {loading ? 'Connecting...' : 'Start Chat'}
             </button>
           </form>
+          {statusMsg && (
+            <div className="call-status" style={{ marginTop: '8px', fontSize: '12px', color: '#991b1b' }}>
+              {statusMsg}
+            </div>
+          )}
         </div>
       )}
       

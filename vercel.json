@@ -30,6 +30,11 @@
       ]
     }
   ],
+  "functions": {
+    "api/portal/*.js": {
+      "includeFiles": "AVANI_LOAN_SERVICES_UNIFIED_PORTAL/data/{builder_companies,builder_contacts,builder_maharera,builder_pipeline,education_institutions,education_contacts,education_funding_profiles,education_pipeline,portal_templates,portal_campaigns}.json"
+    }
+  },
   "rewrites": [
     { "source": "/r", "destination": "/api/track-click.js" },
     { "source": "/api/(.*)", "destination": "/api/index.js" },

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import './PortalModules.css';
 
 function formatDate(val) {
   if (!val) return '—';

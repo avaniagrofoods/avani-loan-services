@@ -79,6 +79,8 @@ export default function Footer() {
                   <Link to={`/services/${svc.slug}`}>{svc.name}</Link>
                 </li>
               ))}
+              <li><Link to="/msme-working-capital">MSME &amp; Working Capital</Link></li>
+              <li><Link to="/balance-transfer">Balance Transfer</Link></li>
             </ul>
           </div>
 
