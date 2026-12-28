@@ -12,7 +12,7 @@ export default function BalanceTransferPage() {
             <RefreshCw size={16} aria-hidden="true" />
             <span>Loan Balance Transfer &amp; Top-Up Advisory</span>
           </div>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.75rem)', fontWeight: 800, marginBottom: '14px', lineHeight: 1.2 }}>
+          <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.75rem)', fontWeight: 800, marginBottom: '14px', lineHeight: 1.2, color: '#ffffff' }}>
             Balance Transfer &amp; Refinancing Coordination
           </h1>
           <p style={{ fontSize: '1.05rem', color: '#e2e8f0', maxWidth: '760px', lineHeight: 1.65 }}>

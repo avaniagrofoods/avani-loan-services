@@ -60,7 +60,7 @@ export default function PortalLogin() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
+          <div className="portal-field">
             <label htmlFor="portal-username" className="block text-sm font-medium text-slate-700 mb-1">
               Authorised Username / Email
             </label>
@@ -75,7 +75,7 @@ export default function PortalLogin() {
             />
           </div>
 
-          <div>
+          <div className="portal-field">
             <label htmlFor="portal-password" className="block text-sm font-medium text-slate-700 mb-1">
               Password
             </label>
@@ -102,7 +102,7 @@ export default function PortalLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg disabled:opacity-50"
+            className="portal-btn-primary w-full py-2.5 px-4 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
