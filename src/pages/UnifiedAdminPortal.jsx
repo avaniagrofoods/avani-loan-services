@@ -1898,7 +1898,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
               <div className="portal-pane-header">
                 <div>
                   <h2>Database 1: Maharashtra Builder Database</h2>
-                  <p>80 Benchmark Residential Developers across 10 Cities â€¢ MahaRERA Verified Database</p>
+                  <p>{builders.length} Benchmark Residential Developers across 10 Cities • MahaRERA Verified Database</p>
                 </div>
                 <div className="flex-align gap-2">
                   <a href="/api/portal/builder/export" target="_blank" rel="noreferrer" className="portal-btn portal-btn-outline">
