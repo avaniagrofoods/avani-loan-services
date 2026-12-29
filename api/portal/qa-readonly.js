@@ -1,17 +1,19 @@
 import fs from 'fs';
 import path from 'path';
 
-const APPROVED_PREVIEW_HOST = 'avani-loan-service-fy-26-27-dmjld2sc3.vercel.app';
-
 export function isQaReadonlyAllowed(req, env = process.env) {
   if (env.VERCEL_ENV !== 'preview') return { ok: false, reason: 'NOT_PREVIEW_ENV' };
   if (env.ALS_PREVIEW_READONLY_QA_ENABLED !== 'true') return { ok: false, reason: 'QA_DISABLED' };
+  const expectedHost = String(env.VERCEL_URL || '').toLowerCase().replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
+  if (!expectedHost || expectedHost === 'www.avanifinserv.com' || expectedHost === 'avanifinserv.com') {
+    return { ok: false, reason: 'VERCEL_URL_INVALID' };
+  }
   const expiresAt = Date.parse(String(env.ALS_PREVIEW_READONLY_QA_EXPIRES_AT || ''));
   if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
     return { ok: false, reason: 'QA_EXPIRED' };
   }
   const host = String(req?.headers?.host || '').toLowerCase().split(':')[0];
-  if (host !== APPROVED_PREVIEW_HOST) {
+  if (host !== expectedHost) {
     return { ok: false, reason: 'HOST_NOT_ALLOWED' };
   }
   return { ok: true };
