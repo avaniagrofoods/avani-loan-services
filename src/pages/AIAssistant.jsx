@@ -195,7 +195,7 @@ const AIAssistant = () => {
         <img src={brandLogo} alt="Avani Loan Services" className="page-header-logo" />
         <div>
           <h1>{t.title}</h1>
-          <div className="page-header-address">OLD BARSHI ROAD, 5NO CHAUK, KULSWAMINI NAGAR, NEXT TO SAI SCHOOL, LATUR – 413512, MAHARASHTRA, INDIA</div>
+          <div className="page-header-address">Latur, Maharashtra, India, MAHARASHTRA, INDIA</div>
         </div>
       </div>
       <div className="ai-assistant-header">
