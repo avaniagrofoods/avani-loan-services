@@ -333,36 +333,92 @@ function createMemoryDedupStore(ttlMs = DEFAULT_DEDUP_TTL_MS) {
 }
 
 /**
+ * Keyless WIF/OIDC or explicit in-memory credential auth provider abstraction.
+ * Zero credentials ever written to disk. No hidden JSON-key fallback.
+ */
+function createSheetsAuthProvider(env = process.env) {
+  const wifProvider = String(env.GOOGLE_WIF_PROVIDER || '').trim();
+  const saEmail = String(env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '').trim();
+  const oidcToken = String(env.VERCEL_OIDC_TOKEN || '').trim();
+  const rawCredentials = String(env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
+
+  if (wifProvider && saEmail) {
+    return {
+      mode: 'wif_oidc',
+      configured: true,
+      async getClient() {
+        const { google } = require('googleapis');
+        const client = google.auth.ExternalAccountClient.fromJSON({
+          type: 'external_account',
+          audience: wifProvider.startsWith('//') ? wifProvider : `//iam.googleapis.com/${wifProvider}`,
+          subject_token_type: 'urn:ietf:params:oauth:token-type:jwt',
+          token_url: 'https://sts.googleapis.com/v1/token',
+          service_account_impersonation_url: `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(saEmail)}:generateAccessToken`,
+          subject_token_supplier: {
+            getSubjectToken: async () => {
+              if (env.VERCEL_OIDC_TOKEN) return String(env.VERCEL_OIDC_TOKEN).trim();
+              try {
+                const { getVercelOidcToken } = require('@vercel/oidc');
+                const tok = await getVercelOidcToken();
+                if (tok) return tok;
+              } catch { /* fall through to fail-closed */ }
+              const err = new Error('Vercel OIDC token unavailable in request context');
+              err.code = 'VERCEL_OIDC_TOKEN_MISSING';
+              throw err;
+            }
+          }
+        });
+        client.scopes = ['https://www.googleapis.com/auth/spreadsheets'];
+        return client;
+      }
+    };
+  }
+
+  if (rawCredentials) {
+    return {
+      mode: 'service_account_json',
+      configured: true,
+      async getClient() {
+        let credentials;
+        try {
+          credentials = JSON.parse(rawCredentials);
+        } catch {
+          const err = new Error('Invalid service account credential format');
+          err.code = 'INVALID_CREDENTIALS';
+          throw err;
+        }
+        const { google } = require('googleapis');
+        const auth = new google.auth.GoogleAuth({
+          credentials,
+          scopes: ['https://www.googleapis.com/auth/spreadsheets']
+        });
+        return auth.getClient();
+      }
+    };
+  }
+
+  return null;
+}
+
+/**
  * Default Google Sheets API v4 append adapter (server-side only, in-memory credentials).
  * Zero credentials ever written to disk. Zero hardcoded spreadsheet IDs.
  */
 function createDefaultSheetsClient(env = process.env) {
   const spreadsheetId = String(env.GOOGLE_SHEETS_ID || env.GOOGLE_SHEET_ID || '').trim();
-  const rawCredentials = String(env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
   const sheetRange = String(env.GOOGLE_SHEETS_LEADS_RANGE || 'Leads!A:AA').trim();
+  const authProvider = createSheetsAuthProvider(env);
 
-  if (!spreadsheetId || !rawCredentials) {
+  if (!spreadsheetId || !authProvider || !authProvider.configured) {
     return null;
   }
 
   return {
     configured: true,
+    authMode: authProvider.mode,
     async appendRow(rowValues, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-      let credentials;
-      try {
-        credentials = JSON.parse(rawCredentials);
-      } catch {
-        const err = new Error('Invalid service account credential format');
-        err.code = 'INVALID_CREDENTIALS';
-        throw err;
-      }
-
       const { google } = require('googleapis');
-      const auth = new google.auth.GoogleAuth({
-        credentials,
-        scopes: ['https://www.googleapis.com/auth/spreadsheets']
-      });
-      const client = await auth.getClient();
+      const client = await authProvider.getClient();
       const sheets = google.sheets({ version: 'v4', auth: client });
 
       let timer;

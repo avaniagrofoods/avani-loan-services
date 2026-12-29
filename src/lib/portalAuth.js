@@ -261,7 +261,40 @@ export class PortalAuthStore {
   }
 }
 
+export function bootstrapPreviewSyntheticAdmin(authStore, env = process.env) {
+  if (!authStore || !authStore.users) {
+    return { ok: false, reason: 'INVALID_AUTH_STORE' };
+  }
+  if (env.VERCEL_ENV === 'production') {
+    return { ok: false, reason: 'DISABLED_IN_PRODUCTION' };
+  }
+  if (env.VERCEL_ENV !== 'preview' || env.ALS_PREVIEW_ADMIN_ENABLED !== 'true') {
+    return { ok: false, reason: 'PREVIEW_BOOTSTRAP_DISABLED' };
+  }
+  const username = String(env.ALS_PREVIEW_ADMIN_EMAIL || '').trim().toLowerCase();
+  const passwordHash = String(env.ALS_PREVIEW_ADMIN_PASSWORD_HASH || '').trim();
+  if (!username || !/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(passwordHash)) {
+    return { ok: false, reason: 'INVALID_OR_MISSING_BOOTSTRAP_CONFIG' };
+  }
+  if (!authStore.users.has(username)) {
+    authStore.users.set(username, {
+      userId: 'U-PREVIEW-SYNTHETIC',
+      username,
+      passwordHash,
+      role: 'BUILDERS_VIEWER',
+      permissions: ROLES.BUILDERS_VIEWER,
+      active: true,
+      sessionVersion: 1,
+      failedAttempts: 0,
+      lockedUntil: 0,
+      passwordChangedAt: new Date().toISOString()
+    });
+  }
+  return { ok: true, userId: 'U-PREVIEW-SYNTHETIC', role: 'BUILDERS_VIEWER' };
+}
+
 export const defaultPortalAuth = new PortalAuthStore();
+bootstrapPreviewSyntheticAdmin(defaultPortalAuth);
 
 export function requirePortalPermission(authStore, permission, options = { requireCsrf: false }) {
   return async (req, res) => {
