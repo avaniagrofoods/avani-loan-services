@@ -293,8 +293,38 @@ export function bootstrapPreviewSyntheticAdmin(authStore, env = process.env) {
   return { ok: true, userId: 'U-PREVIEW-SYNTHETIC', role: 'BUILDERS_VIEWER' };
 }
 
+export function bootstrapProductionAdmin(authStore, env = process.env) {
+  if (!authStore || !authStore.users) {
+    return { ok: false, reason: 'INVALID_AUTH_STORE' };
+  }
+  if (env.VERCEL_ENV !== 'production') {
+    return { ok: false, reason: 'NOT_PRODUCTION_ENV' };
+  }
+  const username = String(env.ALS_PROD_ADMIN_EMAIL || '').trim().toLowerCase();
+  const passwordHash = String(env.ALS_PROD_ADMIN_PASSWORD_HASH || '').trim();
+  if (!username || !/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(passwordHash)) {
+    return { ok: false, reason: 'INVALID_OR_MISSING_PROD_CONFIG' };
+  }
+  if (!authStore.users.has(username)) {
+    authStore.users.set(username, {
+      userId: 'U-OWNER-ADMIN',
+      username,
+      passwordHash,
+      role: 'OWNER_ADMIN',
+      permissions: ROLES.OWNER_ADMIN,
+      active: true,
+      sessionVersion: 1,
+      failedAttempts: 0,
+      lockedUntil: 0,
+      passwordChangedAt: new Date().toISOString()
+    });
+  }
+  return { ok: true, userId: 'U-OWNER-ADMIN', role: 'OWNER_ADMIN' };
+}
+
 export const defaultPortalAuth = new PortalAuthStore();
 bootstrapPreviewSyntheticAdmin(defaultPortalAuth);
+bootstrapProductionAdmin(defaultPortalAuth);
 
 export function requirePortalPermission(authStore, permission, options = { requireCsrf: false }) {
   return async (req, res) => {
