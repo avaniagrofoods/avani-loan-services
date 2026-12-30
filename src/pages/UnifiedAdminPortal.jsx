@@ -60,6 +60,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
   // Authentication State
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
+  const [csrfToken, setCsrfToken] = useState('');
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showForgotHelp, setShowForgotHelp] = useState(false);
@@ -257,6 +258,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
       const data = await res.json();
       if (res.ok && data.ok) {
         setCurrentUser(data.user);
+        setCsrfToken(data.csrfToken || '');
         if (data.user?.mustChangePassword) {
           setShowPwdModal(true);
         }
@@ -264,6 +266,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
       } else {
         localStorage.removeItem('avani_portal_token');
         setCurrentUser(null);
+        setCsrfToken('');
       }
     } catch {
       localStorage.removeItem('avani_portal_token');
@@ -305,6 +308,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
           localStorage.setItem('avani_portal_token', data.token);
         }
         setCurrentUser(data.user);
+        setCsrfToken(data.csrfToken || '');
         if (data.user?.mustChangePassword) {
           setShowPwdModal(true);
         }
@@ -329,6 +333,7 @@ export default function UnifiedAdminPortal({ initialTab }) {
     } catch { /* ignore */ }
     localStorage.removeItem('avani_portal_token');
     setCurrentUser(null);
+    setCsrfToken('');
     setActiveTab('overview');
   };
 
@@ -348,7 +353,10 @@ export default function UnifiedAdminPortal({ initialTab }) {
     try {
       const res = await portalFetch('/api/portal/auth', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {})
+        },
         body: JSON.stringify({
           action: 'change_password',
           newPassword: pwdForm.newPassword
