@@ -331,8 +331,41 @@ export function bootstrapProductionAdmin(authStore, env = process.env) {
   return { ok: true, userId: 'U-OWNER-ADMIN', role: 'OWNER_ADMIN' };
 }
 
+export function bootstrapPreviewInstitutionalViewer(authStore, env = process.env) {
+  if (!authStore || !authStore.users) {
+    return { ok: false, reason: 'INVALID_AUTH_STORE' };
+  }
+  if (env.VERCEL_ENV === 'production') {
+    return { ok: false, reason: 'DISABLED_IN_PRODUCTION' };
+  }
+  if (env.VERCEL_ENV !== 'preview' || env.ALS_PREVIEW_INSTITUTIONAL_ENABLED !== 'true') {
+    return { ok: false, reason: 'PREVIEW_INSTITUTIONAL_DISABLED' };
+  }
+  const username = String(env.ALS_PREVIEW_INSTITUTIONAL_EMAIL || '').trim().toLowerCase();
+  const passwordHash = String(env.ALS_PREVIEW_INSTITUTIONAL_PASSWORD_HASH || '').trim();
+  if (!username || !/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(passwordHash)) {
+    return { ok: false, reason: 'INVALID_OR_MISSING_BOOTSTRAP_CONFIG' };
+  }
+  if (!authStore.users.has(username)) {
+    authStore.users.set(username, {
+      userId: 'U-PREVIEW-INSTITUTIONAL',
+      username,
+      passwordHash,
+      role: 'INSTITUTIONAL_VIEWER',
+      permissions: ROLES.INSTITUTIONAL_VIEWER,
+      active: true,
+      sessionVersion: 1,
+      failedAttempts: 0,
+      lockedUntil: 0,
+      passwordChangedAt: new Date().toISOString()
+    });
+  }
+  return { ok: true, userId: 'U-PREVIEW-INSTITUTIONAL', role: 'INSTITUTIONAL_VIEWER' };
+}
+
 export const defaultPortalAuth = new PortalAuthStore();
 bootstrapPreviewSyntheticAdmin(defaultPortalAuth);
+bootstrapPreviewInstitutionalViewer(defaultPortalAuth);
 bootstrapProductionAdmin(defaultPortalAuth);
 
 export function requirePortalPermission(authStore, permission, options = { requireCsrf: false }) {
