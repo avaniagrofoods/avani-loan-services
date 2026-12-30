@@ -253,11 +253,11 @@ export default function UnifiedAdminPortal({ initialTab }) {
   const checkAuth = async () => {
     setAuthLoading(true);
     try {
-      const res = await portalFetch('/api/portal/auth/me');
+      const res = await portalFetch('/api/portal/auth');
       const data = await res.json();
-      if (res.ok && data.authenticated) {
+      if (res.ok && data.ok) {
         setCurrentUser(data.user);
-        if (data.user.mustChangePassword) {
+        if (data.user?.mustChangePassword) {
           setShowPwdModal(true);
         }
         loadAllData();
@@ -294,18 +294,18 @@ export default function UnifiedAdminPortal({ initialTab }) {
     }
 
     try {
-      const res = await portalFetch('/api/portal/auth/login', {
+      const res = await portalFetch('/api/portal/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: cleanUsername, password: cleanPassword })
+        body: JSON.stringify({ action: 'login', username: cleanUsername, password: cleanPassword })
       });
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (res.ok && data.ok) {
         if (data.token) {
           localStorage.setItem('avani_portal_token', data.token);
         }
         setCurrentUser(data.user);
-        if (data.user.mustChangePassword) {
+        if (data.user?.mustChangePassword) {
           setShowPwdModal(true);
         }
         loadAllData();
@@ -321,7 +321,11 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   const handleLogout = async () => {
     try {
-      await portalFetch('/api/portal/auth/logout', { method: 'POST' });
+      await portalFetch('/api/portal/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout' })
+      });
     } catch { /* ignore */ }
     localStorage.removeItem('avani_portal_token');
     setCurrentUser(null);
@@ -342,16 +346,16 @@ export default function UnifiedAdminPortal({ initialTab }) {
     setPwdMsg({ type: '', text: '' });
 
     try {
-      const res = await portalFetch('/api/portal/auth/change-password', {
+      const res = await portalFetch('/api/portal/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          currentPassword: pwdForm.currentPassword,
+          action: 'change_password',
           newPassword: pwdForm.newPassword
         })
       });
       const data = await res.json();
-      if (res.ok && data.success) {
+      if (res.ok && data.ok) {
         setPwdMsg({ type: 'success', text: 'Password replaced successfully! Security policy satisfied.' });
         setTimeout(() => {
           setShowPwdModal(false);
