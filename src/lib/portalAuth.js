@@ -295,14 +295,23 @@ export function bootstrapPreviewSyntheticAdmin(authStore, env = process.env) {
 
 export function bootstrapProductionAdmin(authStore, env = process.env) {
   if (!authStore || !authStore.users) {
+    console.warn('[ALS_PROD_BOOTSTRAP]', { ok: false, reason: 'INVALID_AUTH_STORE' });
     return { ok: false, reason: 'INVALID_AUTH_STORE' };
   }
   if (env.VERCEL_ENV !== 'production') {
+    console.warn('[ALS_PROD_BOOTSTRAP]', { ok: false, reason: 'NOT_PRODUCTION_ENV', vercelEnv: env.VERCEL_ENV || null });
     return { ok: false, reason: 'NOT_PRODUCTION_ENV' };
   }
   const username = String(env.ALS_PROD_ADMIN_EMAIL || '').trim().toLowerCase();
   const passwordHash = String(env.ALS_PROD_ADMIN_PASSWORD_HASH || '').trim();
   if (!username || !/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(passwordHash)) {
+    console.warn('[ALS_PROD_BOOTSTRAP]', {
+      ok: false,
+      reason: 'INVALID_OR_MISSING_PROD_CONFIG',
+      hasEmail: Boolean(username),
+      hashLen: passwordHash.length,
+      validHashFormat: /^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(passwordHash)
+    });
     return { ok: false, reason: 'INVALID_OR_MISSING_PROD_CONFIG' };
   }
   if (!authStore.users.has(username)) {
