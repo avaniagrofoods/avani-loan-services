@@ -9,6 +9,26 @@ function formatDate(val) {
   return d.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function formatContactPerson(val) {
+  if (!val) return '—';
+  if (typeof val === 'string') return val.trim() || '—';
+  if (typeof val === 'object') {
+    const name = String(
+      val.primary_decision_maker_name ||
+      val.managing_trustee_name ||
+      val.chairman_name ||
+      val.director_name ||
+      val.secretary_name ||
+      val.owner_founder_name ||
+      ''
+    ).trim();
+    const title = String(val.primary_decision_maker_designation || '').trim();
+    if (name && title) return `${name} (${title})`;
+    return name || title || '—';
+  }
+  return String(val);
+}
+
 export default function PortalInstitutional() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -195,6 +215,7 @@ export default function PortalInstitutional() {
                 <option value="all">All Types (Schools &amp; Colleges)</option>
                 <option value="school">Schools</option>
                 <option value="college">Colleges</option>
+                <option value="Multi-Institution Group">Multi-Institution Groups</option>
               </select>
               <select
                 aria-label="Filter by priority tier"
@@ -323,7 +344,7 @@ export default function PortalInstitutional() {
                 <div><dt className="text-xs text-slate-500">Parent Trust / Society</dt><dd>{selectedInstitution.parent_trust_society || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Location</dt><dd>{[selectedInstitution.city, selectedInstitution.district, selectedInstitution.state].filter(Boolean).join(', ') || '—'}</dd></div>
                 <div><dt className="text-xs text-slate-500">Board / Affiliation</dt><dd>{selectedInstitution.board_affiliation || '—'}</dd></div>
-                <div><dt className="text-xs text-slate-500">Governance / Contact</dt><dd>{selectedInstitution.contact_person || '—'}</dd></div>
+                <div><dt className="text-xs text-slate-500">Governance / Contact</dt><dd data-testid="detail-contact-person">{formatContactPerson(selectedInstitution.contact_person)}</dd></div>
                 <div><dt className="text-xs text-slate-500">Official Email / Phone</dt><dd>{selectedInstitution.official_email || '—'} {selectedInstitution.official_telephone ? `| ${selectedInstitution.official_telephone}` : ''}</dd></div>
                 <div><dt className="text-xs text-slate-500">Verification Status</dt><dd>{selectedInstitution.verification_status}</dd></div>
                 <div><dt className="text-xs text-slate-500">Priority Tier / Score</dt><dd>{selectedInstitution.lead_priority_tier || '—'} {selectedInstitution.qualification_score != null ? `(Score: ${selectedInstitution.qualification_score})` : ''}</dd></div>

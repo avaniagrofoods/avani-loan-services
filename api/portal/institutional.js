@@ -42,6 +42,26 @@ function parsePagination(pageRaw, limitRaw, defaultLimit = 20, maxLimit = 100) {
   return { page, limit };
 }
 
+function formatLeadershipContact(lg) {
+  if (!lg) return '';
+  if (typeof lg === 'string') return lg.trim();
+  if (typeof lg === 'object') {
+    const name = String(
+      lg.primary_decision_maker_name ||
+      lg.managing_trustee_name ||
+      lg.chairman_name ||
+      lg.director_name ||
+      lg.secretary_name ||
+      lg.owner_founder_name ||
+      ''
+    ).trim();
+    const title = String(lg.primary_decision_maker_designation || '').trim();
+    if (name && title) return `${name} (${title})`;
+    return name || title || '';
+  }
+  return String(lg);
+}
+
 function projectInstitutionRecord(inst, helper) {
   const schoolMatch = helper.isSchool(inst);
   const collegeMatch = helper.isCollege(inst);
@@ -59,7 +79,7 @@ function projectInstitutionRecord(inst, helper) {
     city: inst.city || '',
     district: inst.district || '',
     state: inst.state || '',
-    contact_person: inst.leadership_governance || '',
+    contact_person: formatLeadershipContact(inst.leadership_governance),
     official_email: inst.official_email || '',
     official_telephone: inst.official_telephone || '',
     institution_website: inst.institution_website || inst.website || '',
