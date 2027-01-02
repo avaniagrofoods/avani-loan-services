@@ -786,11 +786,16 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   const fetchBuilders = async (subview = builderSubview) => {
     try {
-      const res = await portalFetch(`/api/portal/builder/companies?limit=100&subview=${subview}`);
+      const res = await portalFetch(`/api/portal/builders?limit=100`);
       const data = await res.json();
-      if (res.ok && data.success) {
-        setBuilders(data.data);
-        if (data.subviewCounts) setBuilderSubviewCounts(data.subviewCounts);
+      if (res.ok && (data.ok || data.success)) {
+        const list = Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : []);
+        setBuilders(list);
+        if (data.subviewCounts) {
+          setBuilderSubviewCounts(data.subviewCounts);
+        } else {
+          setBuilderSubviewCounts({ all: list.length, active: list.length });
+        }
       }
     } catch (e) {
       console.error('Failed to fetch builders', e);
@@ -799,11 +804,17 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   const fetchSchools = async (subview = schoolsSubview) => {
     try {
-      const res = await portalFetch(`/api/portal/education/schools?limit=100&subview=${subview}`);
+      const res = await portalFetch(`/api/portal/institutional?limit=100`);
       const data = await res.json();
-      if (res.ok && data.success) {
-        setSchools(data.data);
-        if (data.subviewCounts) setSchoolsSubviewCounts(data.subviewCounts);
+      if (res.ok && (data.ok || data.success)) {
+        const all = Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : []);
+        const schoolList = all.filter((r) => String(r.category || r.type || r.institution_type || '').toLowerCase().includes('school'));
+        setSchools(schoolList);
+        if (data.subviewCounts) {
+          setSchoolsSubviewCounts(data.subviewCounts);
+        } else {
+          setSchoolsSubviewCounts({ all: schoolList.length });
+        }
       }
     } catch (e) {
       console.error('Failed to fetch schools', e);
@@ -812,11 +823,17 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   const fetchColleges = async (subview = collegesSubview) => {
     try {
-      const res = await portalFetch(`/api/portal/education/colleges?limit=100&subview=${subview}`);
+      const res = await portalFetch(`/api/portal/institutional?limit=100`);
       const data = await res.json();
-      if (res.ok && data.success) {
-        setColleges(data.data);
-        if (data.subviewCounts) setCollegesSubviewCounts(data.subviewCounts);
+      if (res.ok && (data.ok || data.success)) {
+        const all = Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : []);
+        const collegeList = all.filter((r) => String(r.category || r.type || r.institution_type || '').toLowerCase().includes('college'));
+        setColleges(collegeList);
+        if (data.subviewCounts) {
+          setCollegesSubviewCounts(data.subviewCounts);
+        } else {
+          setCollegesSubviewCounts({ all: collegeList.length });
+        }
       }
     } catch (e) {
       console.error('Failed to fetch colleges', e);
@@ -825,9 +842,12 @@ export default function UnifiedAdminPortal({ initialTab }) {
 
   const fetchInstitutions = async () => {
     try {
-      const res = await portalFetch('/api/portal/education/institutions?limit=100');
+      const res = await portalFetch('/api/portal/institutional?limit=100');
       const data = await res.json();
-      if (res.ok && data.success) setInstitutions(data.data);
+      if (res.ok && (data.ok || data.success)) {
+        const all = Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : []);
+        setInstitutions(all);
+      }
     } catch (e) {
       console.error('Failed to fetch institutions', e);
     }
