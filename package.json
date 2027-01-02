@@ -67,11 +67,14 @@
     "vite": "^6.0.0"
   },
   "overrides": {
+    "cron-parser": "^5.12.2",
     "gaxios": "^7.1.4",
-    "glob": "^14.0.2",
+    "glob": "^15.0.21",
     "googleapis-common": "^9.0.2",
     "minimatch": "^11.0.1",
     "rimraf": "^6.1.4",
+    "semver": "^7.8.6",
+    "unzipper": "^0.12.5",
     "uuid": "^11.1.1"
   }
 }
